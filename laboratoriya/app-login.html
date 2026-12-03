@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Smartboard Elektronika — Google bilan kirish</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b1220;color:#e2e8f0;font-family:"Segoe UI",Roboto,Arial,sans-serif;padding:16px}
+  .card{width:100%;max-width:440px;padding:28px;border:1px solid #334155;border-radius:18px;background:#111a2e;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  h1{font-size:20px;margin:0 0 8px}
+  p{font-size:14px;color:#94a3b8;line-height:1.55;margin:8px 0}
+  #btn{display:flex;justify-content:center;margin:20px 0 8px;min-height:44px}
+  #msg{color:#fca5a5;min-height:20px}
+  .ok{color:#86efac!important;font-weight:600}
+  a.back{display:inline-block;margin-top:14px;padding:12px 22px;border-radius:12px;background:#2563eb;color:#fff;text-decoration:none;font-weight:600}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Smartboard Elektronika</h1>
+  <p id="lead">Laboratoriya jurnali uchun Google hisobingiz bilan kiring. Kirgandan soʻng ilovaga avtomatik qaytasiz.</p>
+  <div id="btn"></div>
+  <p id="msg"></p>
+  <div id="done" hidden>
+    <p class="ok">Kirish muvaffaqiyatli.</p>
+    <p id="doneText">Ilovaga qayting.</p>
+    <a id="back" class="back" href="#" hidden>Ilovaga qaytish</a>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  // Saytning o'z Google OAuth Client ID si (google-config.js dagi bilan bir xil).
+  var CLIENT_ID = "948557132699-fk85kr5ul3enbissb8tk0o4pevdg3b8o.apps.googleusercontent.com";
+  var ANDROID_PACKAGE = "uz.smartboard.electronics";
+
+  var q = new URLSearchParams(location.search);
+  var ret = q.get("r") || "";
+  var state = q.get("s") || "";
+  var msg = document.getElementById("msg");
+
+  // Faqat ilovaning o'z manzillariga qaytariladi:
+  //  - Windows ilovasi: http://127.0.0.1:<port>/cb (shu kompyuterning o'zi)
+  //  - Android ilovasi: uzsmartboard://auth
+  var loopback = /^http:\/\/127\.0\.0\.1:(\d{2,5})\/cb$/.exec(ret);
+  var android = ret === "uzsmartboard://auth";
+  var validState = /^[A-Za-z0-9_-]{16,128}$/.test(state);
+
+  function fail(text) {
+    msg.textContent = text;
+    document.getElementById("btn").hidden = true;
+  }
+
+  if ((!loopback && !android) || !validState || (loopback && (+loopback[1] < 1024 || +loopback[1] > 65535))) {
+    fail("Bu sahifa faqat Smartboard Elektronika ilovasidan ochiladi. Ilovada «Google bilan kirish» tugmasini bosing.");
+    return;
+  }
+
+  function enc(v) { return encodeURIComponent(v); }
+
+  function finish(credential) {
+    var query = "credential=" + enc(credential) + "&state=" + enc(state);
+    document.getElementById("btn").hidden = true;
+    document.getElementById("lead").hidden = true;
+    document.getElementById("done").hidden = false;
+    var back = document.getElementById("back");
+    if (loopback) {
+      document.getElementById("doneText").textContent = "Ilovaga qaytilmoqda… Bu oynani yopishingiz mumkin.";
+      location.replace(ret + "?" + query);
+      return;
+    }
+    // Android: Chrome maxsus sxemaga faqat foydalanuvchi bosganda o'tadi — tugma ko'rsatiladi.
+    var intentUrl = "intent://auth?" + query + "#Intent;scheme=uzsmartboard;package=" + ANDROID_PACKAGE + ";end";
+    back.href = intentUrl;
+    back.hidden = false;
+    document.getElementById("doneText").textContent = "«Ilovaga qaytish» tugmasini bosing.";
+    try { location.href = intentUrl; } catch (e) { /* tugma orqali */ }
+  }
+
+  function start() {
+    try {
+      google.accounts.id.initialize({
+        client_id: CLIENT_ID,
+        callback: function (resp) {
+          if (resp && resp.credential) finish(resp.credential);
+          else msg.textContent = "Google javob bermadi. Qayta urinib koʻring.";
+        },
+        auto_select: true,
+        cancel_on_tap_outside: false,
+        itp_support: true
+      });
+      google.accounts.id.renderButton(document.getElementById("btn"), {
+        theme: "filled_blue", size: "large", text: "signin_with", shape: "rectangular", width: 300
+      });
+      google.accounts.id.prompt();
+    } catch (e) {
+      msg.textContent = "Google tugmasi ochilmadi. Sahifani yangilang.";
+    }
+  }
+
+  var s = document.createElement("script");
+  s.src = "https://accounts.google.com/gsi/client";
+  s.async = true;
+  s.onload = start;
+  s.onerror = function () { msg.textContent = "Google yuklanmadi. Internetni tekshiring."; };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

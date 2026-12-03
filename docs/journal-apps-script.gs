@@ -5,6 +5,11 @@
  * Talaba o‘z tokeni bilan boshqa odamning Drive iga yozolmaydi;
  * yozishni shu skript o‘qituvchi nomidan bajaradi va Google ID tokenini tekshiradi.
  * Yo‘riqnoma: docs/google-setup-uz.md
+ *
+ * 2-versiya: Smartboard ilovasining nazorat bo‘limi (testlar, yozma ishlar, MT),
+ * talaba profili (avatarka) va top-3 reyting. Eski amallar o‘zgarmagan.
+ * Yangilash: kodni almashtiring → Joylashtirish → Joylashtirishlarni boshqarish →
+ * qalam → Versiya: «Yangi versiya» → Joylashtirish. /exec manzili o‘zgarmaydi.
  */
 function doGet(e) {
   return out_(handle_(e.parameter || {}, null), e.parameter && e.parameter.callback);
@@ -28,6 +33,14 @@ function handle_(q, body) {
     if (action === "mark") return mark_(p);
     if (action === "note") return note_(p);
     if (action === "drop") return drop_(p);
+    if (action === "version") return { ok: true, v: 2 };
+    if (action === "tlist") return tList_(p);
+    if (action === "tput") return tPut_(p);
+    if (action === "tpatch") return tPatch_(p);
+    if (action === "tdel") return tDel_(p);
+    if (action === "profile") return profile_(p);
+    if (action === "mine") return mine_(p);
+    if (action === "top") return top_(p);
     return { ok: false, error: "action" };
   } catch (err) {
     return { ok: false, error: String(err && err.message || err) };
@@ -251,4 +264,327 @@ function out_(obj, callback) {
     return ContentService.createTextOutput(callback + "(" + json + ")").setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
   return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ───────────── 2-versiya: nazorat jadvallari ─────────────
+ * Ilova nazorat yozuvlarini (quiz_results, lab_submissions, independent_submissions)
+ * shu jadvalning «Nazorat» varag‘iga JSON ko‘rinishida yozadi. Katta yozuv (biriktirilgan
+ * rasm) 45 000 belgidan bo‘laklarga bo‘linib, keyingi ustunlarga yoziladi.
+ * Ruxsat: o‘qituvchi hammasini o‘qiydi va yozadi. Talaba faqat o‘z yozuvlarini va
+ * o‘qituvchining umumiy yozuvlarini (nazorat muddatlari) ko‘radi.
+ */
+var T_TABLES_ = { quiz_results: 1, lab_submissions: 1, independent_submissions: 1 };
+var T_HEAD_ = ["table", "id", "owner", "created", "updated", "parts"];
+var T_CHUNK_ = 45000;
+
+function tSheet_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName("Nazorat");
+  if (!sh) sh = ss.insertSheet("Nazorat");
+  if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, T_HEAD_.length + 1).setValues([T_HEAD_.concat(["json"])]);
+  return sh;
+}
+
+function who_(p) {
+  var props = PropertiesService.getScriptProperties();
+  var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
+  var teacher = teacherOk_(info, props);
+  if (!teacher && norm_(p.code) !== props.getProperty("CODE")) throw new Error("code");
+  return { info: info, teacher: teacher, teacherSub: String(props.getProperty("TEACHER_SUB") || "") };
+}
+
+function tTable_(name) {
+  name = String(name || "");
+  if (!T_TABLES_[name]) throw new Error("table");
+  return name;
+}
+
+function tAll_(sh) {
+  var values = sh.getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < values.length; i++) {
+    var v = values[i];
+    if (!v[0] || !v[1]) continue;
+    out.push({ r: i + 1, table: String(v[0]), id: String(v[1]), owner: String(v[2] || ""), created: String(v[3] || ""), updated: String(v[4] || ""), parts: Number(v[5] || 1), v: v });
+  }
+  return out;
+}
+
+function tJson_(rec) {
+  var text = "";
+  for (var c = 0; c < rec.parts; c++) text += String(rec.v[6 + c] == null ? "" : rec.v[6 + c]);
+  try { return JSON.parse(text || "{}"); } catch (e) { return {}; }
+}
+
+function tCanRead_(rec, json, w) {
+  if (w.teacher) return true;
+  var me = w.info.sub;
+  if (rec.owner === me || String(json.user_id || "") === me) return true;
+  return rec.owner === w.teacherSub && (!json.user_id || String(json.user_id) === w.teacherSub);
+}
+
+function tWrite_(sh, rec, table, id, owner, created, json) {
+  var text = JSON.stringify(json);
+  var chunks = [];
+  for (var k = 0; k < text.length; k += T_CHUNK_) chunks.push(text.substring(k, k + T_CHUNK_));
+  if (!chunks.length) chunks.push("{}");
+  var row = [table, id, owner, created, new Date().toISOString(), chunks.length].concat(chunks);
+  if (rec) {
+    var width = Math.max(6 + rec.parts, row.length);
+    while (row.length < width) row.push("");
+    sh.getRange(rec.r, 1, 1, row.length).setValues([row]);
+  } else {
+    sh.appendRow(row);
+  }
+}
+
+function tList_(p) {
+  var w = who_(p);
+  var table = tTable_(p.table);
+  var ids = null;
+  if (p.ids) { ids = {}; String(p.ids).split(",").forEach(function (x) { if (x) ids[x] = 1; }); }
+  var since = String(p.since || "");
+  var light = String(p.light || "") === "1";
+  var rows = [];
+  tAll_(tSheet_()).forEach(function (rec) {
+    if (rec.table !== table) return;
+    if (ids && !ids[rec.id]) return;
+    if (since && !(rec.created > since)) return;
+    var json = tJson_(rec);
+    if (!tCanRead_(rec, json, w)) return;
+    json.id = rec.id;
+    json.created_at = rec.created;
+    rows.push(light ? { id: rec.id, created_at: rec.created, user_id: json.user_id || null } : json);
+  });
+  return { ok: true, rows: rows, now: new Date().toISOString() };
+}
+
+function tPut_(p) {
+  var w = who_(p);
+  var table = tTable_(p.table);
+  var list = p.rows;
+  if (typeof list === "string") { try { list = JSON.parse(list); } catch (e) { list = []; } }
+  if (!list || !list.length) throw new Error("rows");
+  var insert = String(p.mode || "") === "insert";
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    var sh = tSheet_();
+    var all = tAll_(sh);
+    var index = {};
+    all.forEach(function (rec) { if (rec.table === table) index[rec.id] = rec; });
+    for (var a = 0; a < list.length; a++) {
+      var id0 = String(list[a] && list[a].id || "");
+      if (!id0 || id0.length > 200) throw new Error("id");
+      var prev0 = index[id0];
+      if (prev0 && insert) return { ok: false, error: "dup", code: "23505" };
+      if (prev0 && !w.teacher && prev0.owner !== w.info.sub) return { ok: false, error: "owner", code: "42501" };
+    }
+    var saved = [];
+    list.forEach(function (row) {
+      var json = JSON.parse(JSON.stringify(row));
+      var id = String(json.id);
+      var prev = index[id];
+      var owner = prev ? prev.owner : w.info.sub;
+      if (!w.teacher) json.user_id = w.info.sub;
+      var created = prev && prev.created ? prev.created : new Date().toISOString();
+      delete json.created_at;
+      tWrite_(sh, prev, table, id, owner, created, json);
+      json.created_at = created;
+      saved.push(json);
+    });
+    return { ok: true, rows: saved };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function tPatch_(p) {
+  var w = who_(p);
+  var table = tTable_(p.table);
+  var patch = p.patch;
+  if (typeof patch === "string") { try { patch = JSON.parse(patch); } catch (e) { patch = {}; } }
+  var ids = {};
+  String(p.ids || "").split(",").forEach(function (x) { if (x) ids[x] = 1; });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    var sh = tSheet_();
+    var saved = [];
+    tAll_(sh).forEach(function (rec) {
+      if (rec.table !== table || !ids[rec.id]) return;
+      if (!w.teacher && rec.owner !== w.info.sub) return;
+      var json = tJson_(rec);
+      Object.keys(patch || {}).forEach(function (k) { if (k !== "id" && k !== "created_at") json[k] = patch[k]; });
+      if (!w.teacher) json.user_id = w.info.sub;
+      tWrite_(sh, rec, table, rec.id, rec.owner, rec.created, json);
+      json.id = rec.id;
+      json.created_at = rec.created;
+      saved.push(json);
+    });
+    return { ok: true, rows: saved };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function tDel_(p) {
+  var w = who_(p);
+  var table = tTable_(p.table);
+  var ids = {};
+  String(p.ids || "").split(",").forEach(function (x) { if (x) ids[x] = 1; });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    var sh = tSheet_();
+    var all = tAll_(sh);
+    var n = 0;
+    for (var i = all.length - 1; i >= 0; i--) {
+      var rec = all[i];
+      if (rec.table !== table || !ids[rec.id]) continue;
+      if (!w.teacher) {
+        if (rec.owner !== w.info.sub) continue;
+        var json = tJson_(rec);
+        if (String(json.date || "") !== "clock") continue;
+      }
+      sh.deleteRow(rec.r);
+      n++;
+    }
+    return { ok: true, deleted: n };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ───────────── 2-versiya: profil, o‘z baholari, reyting ───────────── */
+
+function profSheet_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName("Talabalar");
+  if (!sh) sh = ss.insertSheet("Talabalar");
+  if (sh.getLastRow() < 1) sh.appendRow(["sub", "email", "ism", "familiya", "kurs", "guruh", "avatar", "updated"]);
+  return sh;
+}
+
+function profiles_() {
+  var out = {};
+  var values = profSheet_().getDataRange().getValues();
+  for (var i = 1; i < values.length; i++) {
+    if (!values[i][0]) continue;
+    out[String(values[i][0])] = { ism: String(values[i][2] || ""), familiya: String(values[i][3] || ""), kurs: String(values[i][4] || ""), guruh: String(values[i][5] || ""), avatar: String(values[i][6] || "") };
+  }
+  return out;
+}
+
+function profile_(p) {
+  var w = who_(p);
+  var sub = w.info.sub;
+  var avatar = String(p.avatar || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 24);
+  var row = [sub, w.info.email, String(p.ism || "").slice(0, 60), String(p.familiya || "").slice(0, 60), String(p.kurs || "").slice(0, 4), String(p.guruh || "").slice(0, 10), avatar, new Date().toISOString()];
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = profSheet_();
+    var values = sh.getDataRange().getValues();
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][0]) === sub) { sh.getRange(i + 1, 1, 1, row.length).setValues([row]); return { ok: true }; }
+    }
+    sh.appendRow(row);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function labPoint_(lab, v) {
+  var ov = Number(lab.gradeOverride);
+  if (!(ov >= 2 && ov <= 5) && v && v.length > 20 && v[20] !== "") ov = Number(v[20]);
+  if (ov >= 2 && ov <= 5) return ov;
+  var gp = Number(lab.gradePoint);
+  if (gp >= 2 && gp <= 5) return gp;
+  var b = lab.baho && typeof lab.baho === "object" ? Number(lab.baho.mark) : Number(lab.baho);
+  if (b >= 2 && b <= 5) return b;
+  var g = Number(lab.grade);
+  if (lab.grade !== "" && lab.grade != null && g >= 0 && g <= 3) return 5 - g;
+  return 0;
+}
+
+/** Talabaning o‘z laboratoriya baholari (o‘qituvchi o‘zgartirgani bilan). */
+function mine_(p) {
+  var w = who_(p);
+  var values = sheet_().getDataRange().getValues();
+  var labs = [];
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][1]) !== w.info.sub) continue;
+    var lab = {};
+    try { lab = JSON.parse(values[i][17] || "{}"); } catch (e) { lab = {}; }
+    labs.push({ id: Number(values[i][7]), title: lab.title || "", score: values[i][9] === "" ? null : values[i][9], point: labPoint_(lab, values[i]) || null, override: lab.gradeOverride == null ? null : lab.gradeOverride, updated: values[i][8] });
+  }
+  return { ok: true, labs: labs };
+}
+
+/**
+ * Reyting: har talabaning jurnaldagi barcha baholari (laboratoriyalar — o‘qituvchi
+ * o‘zgartirgani bilan, nazorat testlari — har mavzuning eng yaxshisi) o‘rtachasi.
+ * Teng bo‘lsa — baholar soni, keyin o‘rtacha ball. Email boshqalarga berilmaydi.
+ */
+function top_(p) {
+  var w = who_(p);
+  var people = {};
+  function person(sub) { return people[sub] || (people[sub] = { sub: sub, marks: [], scores: [], name: "", kurs: "", guruh: "" }); }
+  var values = sheet_().getDataRange().getValues();
+  for (var i = 1; i < values.length; i++) {
+    var sub = String(values[i][1] || "");
+    if (!sub) continue;
+    var lab = {};
+    try { lab = JSON.parse(values[i][17] || "{}"); } catch (e) { lab = {}; }
+    var pt = labPoint_(lab, values[i]);
+    if (!pt) continue;
+    var who = person(sub);
+    who.marks.push(pt);
+    if (values[i][9] !== "") who.scores.push(Number(values[i][9]) || 0);
+    if (!who.name) who.name = (String(values[i][4] || "") + " " + String(values[i][3] || "")).trim();
+    who.kurs = who.kurs || String(values[i][5] || "");
+    who.guruh = who.guruh || String(values[i][6] || "");
+  }
+  var best = {};
+  tAll_(tSheet_()).forEach(function (rec) {
+    if (rec.table !== "quiz_results") return;
+    var json = tJson_(rec);
+    var topic = String(json.topic_id || "");
+    if (!topic || topic.indexOf("work-") === 0) return;
+    var g = Number(json.grade);
+    if (!(Number(json.total_questions) > 0) || !(g >= 2 && g <= 5)) return;
+    var sub = String(json.user_id || rec.owner || "");
+    if (!sub || sub === w.teacherSub) return;
+    var key = sub + "|" + topic;
+    var pct = Number(json.percentage) || 0;
+    if (!best[key] || g > best[key].g || (g === best[key].g && pct > best[key].pct)) best[key] = { sub: sub, g: g, pct: pct, name: String(json.student_name || "") };
+  });
+  Object.keys(best).forEach(function (k) {
+    var b = best[k];
+    var who = person(b.sub);
+    who.marks.push(b.g);
+    who.scores.push(b.pct);
+    if (!who.name) who.name = b.name;
+  });
+  var prof = profiles_();
+  var list = Object.keys(people).map(function (sub) {
+    var x = people[sub];
+    var sum = 0;
+    x.marks.forEach(function (m) { sum += m; });
+    var ssum = 0;
+    x.scores.forEach(function (m) { ssum += m; });
+    var pr = prof[sub] || {};
+    var name = ((pr.familiya || "") + " " + (pr.ism || "")).trim() || x.name || "Talaba";
+    return { sub: sub, name: name, avatar: pr.avatar || "", kurs: pr.kurs || x.kurs, guruh: pr.guruh || x.guruh, avg: Math.round(sum / x.marks.length * 100) / 100, count: x.marks.length, score: x.scores.length ? Math.round(ssum / x.scores.length * 10) / 10 : 0 };
+  }).filter(function (x) { return x.count > 0; });
+  list.sort(function (a, b) { return b.avg - a.avg || b.count - a.count || b.score - a.score || (a.name < b.name ? -1 : 1); });
+  var me = null;
+  for (var r = 0; r < list.length; r++) {
+    list[r].rank = r + 1;
+    if (list[r].sub === w.info.sub) me = { rank: r + 1, avg: list[r].avg, count: list[r].count };
+  }
+  var top = list.slice(0, 3).map(function (x) { return { rank: x.rank, name: x.name, avatar: x.avatar, kurs: x.kurs, guruh: x.guruh, avg: x.avg, count: x.count, score: x.score, me: x.sub === w.info.sub }; });
+  return { ok: true, top: top, me: me, total: list.length };
 }
