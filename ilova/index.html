@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script type="module" crossorigin src="./assets/polyfills-D31fQNhg.js"></script>
+
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <!-- iPhone / Android: "Ekranga qo'shish" belgisi va nomi (saytdagi veb-versiya uchun) -->
+    <link rel="apple-touch-icon" href="./pwa/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Smartboard" />
+    <meta name="theme-color" content="#0284c7" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Interaktiv Smartboard — Elektronika va signallarni qayta ishlash</title>
+    <script type="module" crossorigin src="./assets/index-CYmliB8o.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-V90vbGo3.css">
+    <script type="module">import'data:text/javascript,if(!import.meta.resolve)throw Error("import.meta.resolve not supported")';import.meta.url;import("_").catch(()=>1);(async function*(){})().next();window.__vite_is_modern_browser=true</script>
+    <script type="module">!function(){if(window.__vite_is_modern_browser)return;console.warn("vite: loading legacy chunks, syntax error above and the same error below should be ignored");var e=document.getElementById("vite-legacy-polyfill"),n=document.createElement("script");n.src=e.src,n.onload=function(){System.import(document.getElementById('vite-legacy-entry').getAttribute('data-src'))},document.body.appendChild(n)}();</script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!--
+      ES5 on purpose. Runs before the app on Android 7 WebViews that lack
+      globalThis, queueMicrotask, and ResizeObserver (charts stay blank without it).
+    -->
+    <script>
+      (function () {
+        if (typeof window.globalThis === 'undefined') window.globalThis = window;
+        if (typeof window.queueMicrotask !== 'function' && typeof Promise === 'function') {
+          window.queueMicrotask = function (fn) {
+            Promise.resolve().then(fn);
+          };
+        }
+        if (typeof window.ResizeObserver === 'function') return;
+        function emit(state) {
+          var entries = [];
+          var i;
+          for (i = 0; i < state.observed.length; i++) {
+            var el = state.observed[i];
+            var rect = el.getBoundingClientRect();
+            entries.push({
+              target: el,
+              contentRect: {
+                x: rect.left,
+                y: rect.top,
+                width: rect.width,
+                height: rect.height,
+                top: rect.top,
+                left: rect.left,
+                bottom: rect.bottom,
+                right: rect.right,
+              },
+            });
+          }
+          state.callback(entries);
+        }
+        window.ResizeObserver = function (callback) {
+          var state = { callback: callback, observed: [], scheduled: false };
+          function schedule() {
+            if (state.scheduled) return;
+            state.scheduled = true;
+            var run = function () {
+              state.scheduled = false;
+              emit(state);
+            };
+            if (window.requestAnimationFrame) window.requestAnimationFrame(run);
+            else window.setTimeout(run, 50);
+          }
+          this.observe = function (el) {
+            if (state.observed.indexOf(el) === -1) state.observed.push(el);
+            window.addEventListener('resize', schedule);
+            schedule();
+            window.setTimeout(schedule, 60);
+            window.setTimeout(schedule, 300);
+            window.setTimeout(schedule, 900);
+          };
+          this.unobserve = function (el) {
+            state.observed = state.observed.filter(function (item) {
+              return item !== el;
+            });
+          };
+          this.disconnect = function () {
+            window.removeEventListener('resize', schedule);
+            state.observed = [];
+          };
+        };
+      })();
+    </script>
+    <!--
+      Start-up safety net: if the app fails to render (e.g. very old Android
+      System WebView, or a runtime error) show a readable message instead of a
+      blank white screen. Plain ES5 on purpose so it runs everywhere.
+    -->
+    <script>
+      (function () {
+        var lastError = '';
+        function chromeVersion() {
+          var m = /Chrome\/(\d+)/.exec(navigator.userAgent || '');
+          return m ? m[1] : '?';
+        }
+        function rendered() {
+          var root = document.getElementById('root');
+          return !!(root && root.childNodes.length);
+        }
+        function showFailure() {
+          if (rendered() || document.getElementById('boot-error')) return;
+          var box = document.createElement('div');
+          box.id = 'boot-error';
+          box.style.cssText =
+            'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;' +
+            'align-items:center;justify-content:center;padding:24px;background:#0b1020;color:#e5e7eb;' +
+            'font-family:sans-serif;text-align:center;line-height:1.5';
+          box.innerHTML =
+            '<h2 style="margin:0 0 12px;font-size:20px">Ilova ishga tushmadi</h2>' +
+            '<p style="margin:0 0 8px;max-width:520px">Play Market orqali <b>Android System WebView</b> va ' +
+            '<b>Google Chrome</b> ilovalarini yangilang, so\u2018ng ilovani qayta oching.</p>' +
+            '<p style="margin:0;font-size:12px;opacity:.6;max-width:520px;word-break:break-word">' +
+            'WebView: Chrome ' + chromeVersion() + (lastError ? ' \u00b7 ' + lastError : '') + '</p>';
+          document.body.appendChild(box);
+        }
+        window.addEventListener('error', function (e) {
+          lastError = String((e && e.message) || 'error').slice(0, 160);
+          setTimeout(showFailure, 1500);
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e && e.reason;
+          lastError = String((r && r.message) || r || 'promise rejection').slice(0, 160);
+        });
+        setTimeout(showFailure, 12000);
+      })();
+    </script>
+    <script nomodule>!function(){var e=document,t=e.createElement("script");if(!("noModule"in t)&&"onbeforeload"in t){var n=!1;e.addEventListener("beforeload",(function(e){if(e.target===t)n=!0;else if(!e.target.hasAttribute("nomodule")||!n)return;e.preventDefault()}),!0),t.type="module",t.src=".",e.head.appendChild(t),t.remove()}}();</script>
+    <script nomodule crossorigin id="vite-legacy-polyfill" src="./assets/polyfills-legacy-CS-nMy09.js"></script>
+    <script nomodule crossorigin id="vite-legacy-entry" data-src="./assets/index-legacy-BDWPiid6.js">System.import(document.getElementById('vite-legacy-entry').getAttribute('data-src'))</script>
+  </body>
+</html>
