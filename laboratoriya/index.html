@@ -23,6 +23,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid 
 .row label{min-width:150px;font-size:13px}.ro{font-family:Consolas,monospace;font-size:20px;color:#facc15}
 canvas.plot{background:#fff;border-radius:6px;width:100%}.q{margin:8px 0}.q label{display:block;font-size:14px;padding:2px 0;cursor:pointer}
 .formula{font-family:Cambria,serif;background:#0b1222;padding:6px 10px;border-left:3px solid #60a5fa;margin:6px 0}
+.hint{border-left:3px solid #f59e0b!important;font-size:14px}details.hint{background:#111a2e;border:1px solid #334155;border-radius:8px;padding:6px 10px;margin:8px 0}details.hint summary{cursor:pointer;font-weight:600;color:#fbbf24}.hint p{margin:5px 0}.hint ol{margin:4px 0 6px 20px;padding:0}.hint li{margin:3px 0}.hint .row button{margin:4px 6px 0 0}
 #gate{position:fixed;inset:0;background:#0f172a;display:flex;align-items:center;justify-content:center;z-index:9}
 #gate .card{width:400px;text-align:center}
 .au-box{display:flex;gap:12px;align-items:center;text-align:left;font-size:13px;line-height:1.45;margin-top:14px;padding-top:12px;border-top:1px solid #334155;color:#cbd5e1}
@@ -1911,7 +1912,8 @@ read(v,c){const RL=RLS[c.RL],m=efModel(v,RL,RDS[c.Rd],c.f),E=c.E*1e-3,Ug=E*cabs(
   _o:{Ub,Uo},_w:{T:2/c.f,ch:[{n:"CH1 U_kir",col:"#facc15",y:sine(Ub,0)},{n:"CH2 U_chiq",col:"#22d3ee",y}]}}},
 series:[{id:"a0",name:"Amplituda xar. R_yu = ∞, f = 1 kHz",sweep:"E",log:true,from:10,to:10000,fix:{RL:0,Rd:0,f:1000},x:"U_kir, mV",y:"U_chiq, mV",X:o=>o._o.Ub*1e3,Y:o=>o._o.Uo*1e3,min:10},
  {id:"a1",name:"Amplituda xar. R_yu = 100 Ω, f = 1 kHz",sweep:"E",log:true,from:10,to:3000,fix:{RL:2,Rd:0,f:1000},x:"U_kir, mV",y:"U_chiq, mV",X:o=>o._o.Ub*1e3,Y:o=>o._o.Uo*1e3,min:10},
- {id:"fr",name:"AChX K(f), R_yu = 100 Ω, E = 100 mV",sweep:"f",log:true,from:1,to:1e6,fix:{RL:2,Rd:0,E:100},x:"f, Hz",y:"K",X:o=>o.f[0],Y:o=>o._o.Uo/o._o.Ub,min:12,logx:true}],
+ {id:"fr",name:"AChX K(f), R_yu = 100 Ω, E = 100 mV",sweep:"f",log:true,from:1,to:1e6,fix:{RL:2,Rd:0,E:100},x:"f, Hz",y:"K",X:o=>o.f[0],Y:o=>o._o.Uo/o._o.Ub,min:12,logx:true},
+ {id:"zq",name:"Z_kir uchun (ixtiyoriy): R_q = 10 kΩ, R_yu = ∞, f = 1 kHz",sweep:"E",log:true,from:10,to:3000,fix:{RL:0,Rd:1,f:1000},x:"U_g, mV",y:"U_kir, mV",X:o=>o.Ug[0],Y:o=>o.Ub[0],min:0}],
 tasks(v){const M=(RL,Rd)=>efModel(v,RL,Rd,1000),a=M(Infinity,0),z=M(Infinity,1e4),l=M(100,0);return[
  {id:"k",q:"R_yu = ∞, R_q = 0, f = 1 kHz, E = 100 mV (cheklanmasin): K = U_chiq/U_kir",unit:"",ans:cabs(a.vo)/cabs(a.Ub)},
  {id:"kl",q:"R_yu = 100 Ω, R_q = 0, f = 1 kHz, E = 100 mV: K = U_chiq/U_kir",unit:"",ans:cabs(l.vo)/cabs(l.Ub)},
@@ -2048,7 +2050,8 @@ read(v,c){const o=opSim(v,c.sch,c.wave,c.f,c.Ug*1e-3),nz=x=>noise(x,1e-3),Uin=c.
 series:[{id:"ia",name:"Invertorlovchi: AChX K(f), U_kir = 20 mV",sweep:"f",log:true,from:10,to:3e6,fix:{sch:0,wave:0,Ug:20},x:"f, Hz",y:"K",X:o=>o.f[0],Y:o=>o._o.Uo/o._o.Uin,min:15,logx:true},
  {id:"na",name:"Invertorlamaydigan: AChX K(f), U_kir = 20 mV",sweep:"f",log:true,from:10,to:3e6,fix:{sch:1,wave:0,Ug:20},x:"f, Hz",y:"K",X:o=>o.f[0],Y:o=>o._o.Uo/o._o.Uin,min:15,logx:true},
  {id:"im",name:"Invertorlovchi: amplituda xar., f = 1 kHz",sweep:"Ug",log:true,from:10,to:10000,fix:{sch:0,wave:0,f:1000},x:"U_kir, V",y:"U_chiq, V",X:o=>o._o.Uin,Y:o=>o._o.Uo,min:10},
- {id:"ig",name:"Integrator: AChX K(f), U_kir = 200 mV",sweep:"f",log:true,from:10,to:1e5,fix:{sch:2,wave:0,Ug:200},x:"f, Hz",y:"K",X:o=>o.f[0],Y:o=>o._o.Uo/o._o.Uin,min:12,logx:true}],
+ {id:"ig",name:"Integrator: AChX K(f), U_kir = 200 mV",sweep:"f",log:true,from:10,to:1e5,fix:{sch:2,wave:0,Ug:200},x:"f, Hz",y:"K",X:o=>o.f[0],Y:o=>o._o.Uo/o._o.Uin,min:12,logx:true},
+ {id:"sr",name:"SR uchun (ixtiyoriy): invertorlovchi, meandr, f = 1 kHz",sweep:"Ug",log:true,from:100,to:10000,fix:{sch:0,wave:1,f:1000},x:"U_kir, V",y:"|dU/dt|max, V/µs",X:o=>o._o.Uin,Y:o=>o.sl[0],min:0}],
 tasks(v){return[
  {id:"ki",q:"Invertorlovchi kuchaytirgich: f = 1 kHz dagi K = |U_chiq/U_kir| (kichik signal, amplitudalar nisbati; manfiy ishora bu yerga yozilmaydi)",unit:"",ans:cabs(opLin(v,0,1000))},
  {id:"kn",q:"Invertorlamaydigan kuchaytirgich: f = 1 kHz dagi K",unit:"",ans:cabs(opLin(v,1,1000))},
@@ -2091,7 +2094,9 @@ read(v,c){const o=wienSim(v,c),nz=x=>noise(x,1e-3);const w=c.view?{T:40*o.T0,ch:
  return{f:[nz(o.f),"Hz","f_gen"],Um:[nz(o.Um),"V","U_m"],Up:[nz(o.Up),"V","U₊m"],K0:[o.K0,"","K (kichik signal)"],_o:o,_c:c,_w:w}},
 series:[{id:"fc",name:"f(C), R = 10 kΩ, diodli, R2a = 16 kΩ",sweep:"C",log:true,from:4.7,to:220,fix:{R:10,R2a:16,st:0},x:"C, nF",y:"f, Hz",X:o=>o._c.C,Y:o=>o._o.f,min:10,logx:true},
  {id:"fr",name:"f(R), C = 22 nF, diodli, R2a = 16 kΩ",sweep:"R",log:true,from:2.2,to:100,fix:{C:22,R2a:16,st:0},x:"R, kΩ",y:"f, Hz",X:o=>o._c.R,Y:o=>o._o.f,min:10,logx:true},
- {id:"ua",name:"U_m(R2a), R = 10 kΩ, C = 22 nF, diodli",sweep:"R2a",from:6,to:22,fix:{R:10,C:22,st:0},x:"R2a, kΩ",y:"U_m, V",X:o=>o._c.R2a,Y:o=>o._o.Um,min:12}],
+ {id:"ua",name:"U_m(R2a), R = 10 kΩ, C = 22 nF, diodli",sweep:"R2a",from:6,to:22,fix:{R:10,C:22,st:0},x:"R2a, kΩ",y:"U_m, V",X:o=>o._c.R2a,Y:o=>o._o.Um,min:12},
+ {id:"f2",name:"f(C), R = 4,7 kΩ, diodli, R2a = 16 kΩ (ixtiyoriy)",sweep:"C",log:true,from:4.7,to:220,fix:{R:4.7,R2a:16,st:0},x:"C, nF",y:"f, Hz",X:o=>o._c.C,Y:o=>o._o.f,min:0,logx:true},
+ {id:"ns",name:"Stabilizatsiyasiz (ixtiyoriy): U_m(R2a), R = 10 kΩ, C = 22 nF, diodlar o'chirilgan",sweep:"R2a",from:6,to:22,fix:{R:10,C:22,st:1},x:"R2a, kΩ",y:"U_m, V",X:o=>o._c.R2a,Y:o=>o._o.Um,min:0}],
 tasks(v){const s=(R,C,R2a,st)=>wienSim(v,{R,C,R2a,st,view:0}),a=s(10,22,16,0),b=s(4.7,10,16,0),u=s(10,22,16,1),k=a.Kcr;return[
  {id:"f1",q:"Generatsiya chastotasi: R = 10 kΩ, C = 22 nF, R2a = 16 kΩ, diodli, Hz",unit:"Hz",ans:a.f},
  {id:"f2",q:"Generatsiya chastotasi: R = 4,7 kΩ, C = 10 nF, R2a = 16 kΩ, diodli, kHz",unit:"kHz",ans:b.f/1e3},
@@ -2338,13 +2343,242 @@ function stepAsm(P,L,ld){const a=ld.asm;P.innerHTML=`<h2>${t("s3")}</h2><div cla
  if(!a.done)$("#ck").onclick=()=>{if(a.power){a.err++;save();render();$("#am").innerHTML=`<span class=bad>${t("pwOff")}</span>`;return}a.ok.p0=true;let bad=[];L.checks.forEach((c,i)=>{const v=+$("#c"+i).value;if(v===c.c)a.ok["c"+i]=true;else{a.ok["c"+i]=false;bad.push(i+2)}});
   if(bad.length){a.err+=bad.length;save();render();$("#am").innerHTML=`<span class=bad>${t("wrong")}: № ${bad.join(", ")}</span>`}else{a.done=true;save();render()}};
  if($("#nx"))$("#nx").onclick=()=>go(4)}
-function stepCalc(P,L,ld){const T=L.tasks(V);const st=ld.calc;
- P.innerHTML=`<h2>${t("s5")}</h2><p><small>O'lchangan grafiklar asosida hisoblang. Ruxsat etilgan xatolik ±5 %, har bir topshiriqqa 3 ta urinish.</small></p>`+(L.id===1?`<p><small>\\(\\varphi_T = kT/q\\), T = ${V.T} K</small></p>`:"")+
- `<canvas class="plot" id="pl" width="440" height="240"></canvas><select id="ps">${L.series.map(s=>`<option value="${s.id}">${s.name}</option>`).join("")}</select>`+
- T.map(k=>{const s=st[k.id]||{};return`<div class="card"><b>${mx(k.q)}</b><div class="row"><input id="a_${k.id}" type="${k.type==="bits"?"text":"number"}" step="any" value="${s.val??""}" ${s.ok||s.tries>=3?"disabled":""} style="width:130px"> ${k.unit}
+/* ===== Hisoblash bosqichi uchun ko'rsatmalar: har bir topshiriq — qiymat qayerdan olinadi, qaysi formula, tartib =====
+   g  — hisoblash sahifasida ko'rsatiladigan o'lchash seriyasi (grafik + jadval)
+   m  — «O'lchashga o'tish» tugmasi: qaysi seriya tanlanadi va boshqaruvlar qanday o'rnatiladi
+   src — qiymat qayerdan olinadi; f — formula (LaTeX); st — tartib; chk — taxminiy tekshiruv.
+   Funksiya bo'lsa, talabaning varianti (v) bilan hisoblanadi. */
+const nf=(x,d=3)=>isFinite(x)?(+x.toPrecision(d)).toString().replace(".",","):"—";
+const MEAS4="4-bosqich «O'lchash»";
+const CALC_HELP={
+1:{
+ u5:{g:"fwd",m:{ser:"fwd",set:v=>({E:+(0.005*v.R+0.7).toFixed(2)})},
+  src:"«To'g'ri ulanish I(U)» seriyasi: I_D = 5 mA bo'lgan nuqtadagi U_D (diod kuchlanishi).",
+  f:String.raw`U_D=U_1+(U_2-U_1)\cdot\frac{5\ \text{mA}-I_1}{I_2-I_1}`,
+  st:v=>["Eng oson yo'l: «O'lchashga o'tish» tugmasini bosing. E manba kuchlanishini shunday rostlangki, ampermetr I_D = 5,00 mA ko'rsatsin. So'ng voltmetrdagi U_D ni yozing.",
+   "Yoki pastdagi jadvaldan: I_D ustunida 5 mA dan sal kichik (I₁, U₁) va sal katta (I₂, U₂) ikki qatorni toping va yuqoridagi formula bilan oraliq qiymatni hisoblang.",
+   "Javobni voltda yozing (masalan 0,72)."]},
+ rst:{src:"Oldingi topshiriqda topilgan U_D (I_D = 5 mA da).",
+  f:String.raw`R_{\text{st}}=\frac{U_D}{I_D}=\frac{U_D\ [\text{V}]}{0{,}005\ [\text{A}]}`,
+  st:["U_D ni voltda, I_D ni amperda qo'ying: 5 mA = 0,005 A.","Masalan: U_D = 0,72 V → R_st = 0,72 / 0,005 = 144 Ω."]},
+ n:{g:"fwd",m:{ser:"fwd",set:v=>({E:+(0.001*v.R+0.6).toFixed(2)})},
+  src:"«To'g'ri ulanish I(U)» seriyasi: I₁ = 1 mA dagi U₁ va I₂ = 10 mA dagi U₂.",
+  f:String.raw`n=\frac{U_2-U_1}{\varphi_T\cdot\ln(I_2/I_1)}=\frac{U_2-U_1}{\varphi_T\cdot 2{,}303},\qquad \varphi_T=\frac{kT}{q}=8{,}617\cdot10^{-5}\cdot T\ \ [\text{V}]`,
+  st:v=>[`Variantingizda T = ${v.T} K, demak φ_T = 8,617·10⁻⁵ · ${v.T} = <b>${nf(VT(v.T),4)} V</b>.`,
+   "«O'lchashga o'tish» → E ni rostlab I_D = 1,00 mA qiling va U₁ ni yozing; so'ng I_D = 10,0 mA qilib U₂ ni yozing. (Yoki jadvaldan interpolyatsiya qiling.)",
+   "ΔU = U₂ − U₁ (voltda), ln(10) = 2,303.",`n = ΔU / (${nf(VT(v.T),4)} · 2,303). Natija odatda 1 … 2 oralig'ida bo'ladi.`]},
+ rd:{src:"Oldingi topshiriqdagi n, φ_T va I_D = 5 mA.",
+  f:String.raw`r_d=\frac{n\cdot\varphi_T}{I_D}=\frac{n\cdot\varphi_T\ [\text{V}]}{0{,}005\ [\text{A}]}`,
+  st:v=>[`φ_T = ${nf(VT(v.T),4)} V (T = ${v.T} K).`,"Masalan: n = 1,6 → r_d = 1,6 · 0,0257 / 0,005 ≈ 8,2 Ω."]}},
+2:{
+ b:{g:"o40",m:{ser:"o40",set:{Vce:5}},src:"«Chiqish I_K(U_KE), I_B = 40 µA» seriyasi: U_KE = 5 V dagi kollektor toki I_K.",
+  f:String.raw`\beta=h_{21e}=\frac{I_K}{I_B}=\frac{I_K\ [\text{mA}]}{0{,}040\ [\text{mA}]}`,
+  st:["«O'lchashga o'tish» (I_B = 40 µA, U_KE = 5 V o'rnatiladi) → multimetrdagi I_K ni yozing.","I_B = 40 µA = 0,040 mA. β = I_K / 0,040 (o'lchamsiz).","Masalan: I_K = 6,2 mA → β = 155."]},
+ h11:{g:"in",m:{ser:"in",set:{Ib:30}},src:"«Kirish xarakteristikasi I_B(U_BE), U_KE = 5 V» seriyasi: I_B = 30 µA va I_B = 50 µA dagi U_BE.",
+  f:String.raw`h_{11e}=\frac{\Delta U_{BE}}{\Delta I_B}=\frac{U_{BE}(50\,\mu\text{A})-U_{BE}(30\,\mu\text{A})}{20\ \mu\text{A}}`,
+  st:["«O'lchashga o'tish» → I_B = 30 µA da «Nuqtani yozish» tugmasini 5 marta bosing: jadvalda 5 ta qator chiqadi, ulardagi U_BE ning o'rtachasini oling. So'ng I_B ni 50 µA ga qo'yib xuddi shunday qiling.","⚠ Nega 5 marta: ΔU_BE atigi 10…15 mV, asbobning o'lchash xatosi esa ~0,7 mV. Bitta o'lchov bilan javob ±5 % dan chiqib ketishi mumkin, o'rtacha qiymat esa aniq bo'ladi.","ΔU_BE ni millivoltda toping.","h11e [kΩ] = ΔU_BE [mV] / 20 [µA]  (mV/µA = kΩ). Masalan: ΔU_BE = 13 mV → 0,65 kΩ."]},
+ h22:{g:"o40",m:{ser:"o40",set:{Vce:4}},src:"«Chiqish I_K(U_KE), I_B = 40 µA» seriyasi: U_KE = 4 V va U_KE = 10 V dagi I_K.",
+  f:String.raw`h_{22e}=\frac{\Delta I_K}{\Delta U_{KE}}=\frac{I_K(10\,\text{V})-I_K(4\,\text{V})}{6\ \text{V}}`,
+  st:["«O'lchashga o'tish» → U_KE = 4 V da «Nuqtani yozish» tugmasini 5 marta bosing va jadvaldagi 5 ta I_K ning o'rtachasini oling. So'ng U_KE = 10 V da ham xuddi shunday qiling.","⚠ ΔI_K juda kichik (bir necha o'ndan bir mA), shuning uchun bitta o'lchov yetarli emas — o'rtacha qiymatdan foydalaning.","h22e [µS] = ΔI_K [mA] / 6 [V] · 1000. Masalan: ΔI_K = 0,30 mA → 50 µS."]},
+ ic:{g:"o60",m:{ser:"o60",set:{Vce:8}},src:"«Chiqish I_K(U_KE), I_B = 60 µA» seriyasi: U_KE = 8 V dagi I_K.",
+  f:String.raw`I_K=I_K\big|_{I_B=60\,\mu\text{A},\ U_{KE}=8\,\text{V}}`,
+  st:["«O'lchashga o'tish» (I_B = 60 µA, U_KE = 8 V) → multimetrdagi I_K ni mA da yozing.","Yoki jadvaldan U_KE = 8 V ga eng yaqin ikki nuqta orasida interpolyatsiya qiling."]}},
+3:{
+ vth:{g:"tr",m:{ser:"tr",set:{Vgs:4.5}},src:"«Stok-zatvor I_S(U_ZI), U_SI = 10 V» seriyasi: ikki nuqta — U₁ = 4,5 V va U₂ = 5,5 V dagi I₁ va I₂ stok toklari.",
+  f:String.raw`U_{\text{bo'sag'a}}=\frac{U_1\sqrt{I_2}-U_2\sqrt{I_1}}{\sqrt{I_2}-\sqrt{I_1}}`,
+  st:["«O'lchashga o'tish» → U_ZI = 4,5 V da I₁ ni, U_ZI = 5,5 V da I₂ ni yozing (mA).","√I₁ va √I₂ ni hisoblang. √I_S(U_ZI) — to'g'ri chiziq; formula uning U_ZI o'qi bilan kesishish nuqtasini beradi.","Masalan: I₁ = 6,0 mA, I₂ = 10,8 mA → √I₁ = 2,449, √I₂ = 3,286 → U_b = (4,5·3,286 − 5,5·2,449)/(3,286 − 2,449) ≈ 1,57 V."]},
+ k:{g:"tr",src:"Shu seriyadagi U_ZI = 5,5 V dagi I_S va oldingi topshiriqda topilgan U_bo'sag'a.",
+  f:String.raw`K=\frac{2\,I_S}{\left(U_{ZI}-U_{\text{bo'sag'a}}\right)^2}`,
+  st:["I_S ni mA da, kuchlanishlarni voltda qo'ying — natija mA/V² da chiqadi.","Masalan: I_S = 10,8 mA, U_ZI − U_b = 5,5 − 1,57 = 3,93 V → K = 21,6 / 15,4 ≈ 1,40 mA/V²."]},
+ gm:{g:"tr",src:"Oldingi topshiriqlardagi K va U_bo'sag'a; U_ZI = 4,5 V.",
+  f:String.raw`g_m=\frac{dI_S}{dU_{ZI}}=K\cdot\left(U_{ZI}-U_{\text{bo'sag'a}}\right)`,
+  st:["K [mA/V²] · (4,5 − U_b) [V] = g_m [mS].","Tekshirish: 4-bosqichda U_ZI = 4,4 V va 4,6 V dagi I_S ni o'lchang: g_m ≈ ΔI_S / 0,2 V."]},
+ id:{g:"tr",m:{ser:"tr",set:{Vgs:5.5}},src:"«Stok-zatvor I_S(U_ZI), U_SI = 10 V» seriyasi: U_ZI = 5,5 V dagi I_S (yoki «Chiqish, U_ZI = 5,5 V» seriyasida U_SI = 10 V nuqta).",
+  f:String.raw`I_S=\frac{K}{2}\left(U_{ZI}-U_{\text{bo'sag'a}}\right)^2`,
+  st:["«O'lchashga o'tish» (U_ZI = 5,5 V, U_SI = 10 V) → multimetrdagi I_S ni mA da yozing.","Formula bilan tekshiring — ikkalasi ±5 % ichida mos kelishi kerak."]}},
+4:{
+ h0:{g:"h0",m:{ser:"h0",set:{RL:1000}},src:"«Bir yarim davrli, C = 0» seriyasi: R_yu = 1000 Ω dagi U₀ (DC) — multimetr ko'rsatkichi.",
+  f:String.raw`U_0=\frac{1}{T}\int_0^T u(t)\,dt\ \approx\ 0{,}45\,U_2-U_D`,
+  st:["«O'lchashga o'tish» (bir yarim davrli sxema, C = 0, R_yu = 1000 Ω o'rnatiladi) → «U₀ (DC)» ko'rsatkichini yozing.","Jadvaldan ham topish mumkin: R_yu = 1000 Ω da I₀ [mA] son jihatidan U₀ [V] ga teng bo'lgan qator.","Formula faqat taxminiy tekshiruv uchun (U_D ≈ 0,7 V)."],
+  chk:v=>`U₂ = ${v.U2} V → 0,45·U₂ − 0,7 ≈ ${nf(0.45*v.U2-0.7)} V`},
+ b0:{g:"b0",m:{ser:"b0",set:{RL:1000}},src:"«Ko'prik, C = 0» seriyasi: R_yu = 1000 Ω dagi U₀ (DC).",
+  f:String.raw`U_0\approx 0{,}9\,U_2-2U_D`,
+  st:["«O'lchashga o'tish» (ko'prik sxema, C = 0, R_yu = 1000 Ω) → «U₀ (DC)» ni yozing.","Jadvalda: I₀ [mA] ≈ U₀ [V] bo'lgan qator.","Ko'prikda tok har yarim davrda ikkita dioddan o'tadi, shuning uchun 2U_D ayriladi."],
+  chk:v=>`U₂ = ${v.U2} V → 0,9·U₂ − 1,4 ≈ ${nf(0.9*v.U2-1.4)} V`},
+ kt:{src:v=>`Oldingi topshiriqdagi U₀ (ko'prik, C = 0, R_yu = 1000 Ω) va transformatorning effektiv kuchlanishi U₂ = ${v.U2} V (variant jadvalida va «U₂ (eff)» ko'rsatkichida).`,
+  f:String.raw`k=\frac{U_0}{U_2}`,st:["Ikkalasi ham voltda; natija o'lchamsiz (ideal ko'prikda 0,9 ga yaqin, diodlar tufayli kichikroq)."]},
+ upp:{g:"pc",m:{ser:"pc",set:{C:470}},src:"«Ko'prik, R_yu = 500 Ω: U_pp(C)» seriyasi: C = 470 µF dagi U_pp ko'rsatkichi.",
+  f:String.raw`U_{pp}=U_{\max}-U_{\min}`,
+  st:["«O'lchashga o'tish» (ko'prik, R_yu = 500 Ω, C = 470 µF) → «U_pp» ko'rsatkichini yozing.","Ossillografda bu — to'lqin cho'qqisidan eng past nuqtasigacha bo'lgan masofa."],
+  chk:v=>"Taxminan: U_pp ≈ I₀/(2·f·C) = I₀/(2·50·470·10⁻⁶)"},
+ q:{m:{ser:"pc",set:{C:470}},src:"Shu rejim (ko'prik, C = 470 µF, R_yu = 500 Ω): U_pp va «U₀ (DC)» ko'rsatkichlari.",
+  f:String.raw`q=\frac{U_{pp}}{2\,U_0}`,st:["Ikkala qiymatni bir xil rejimda yozing (C = 470 µF, R_yu = 500 Ω).","Masalan: U_pp = 0,60 V, U₀ = 12,0 V → q = 0,60/24,0 = 0,025."]}},
+5:{
+ k:{g:"afc",m:{ser:"afc",set:{f:1000}},src:"«AChX K_u(f), U_g = 10 mV» seriyasi: f = 1 kHz dagi U_kir (mV) va U_chiq (V) yoki tayyor «K_u» ko'rsatkichi.",
+  f:String.raw`K_u=\frac{U_{\text{chiq}}}{U_{\text{kir}}}`,
+  st:["«O'lchashga o'tish» (f = 1000 Hz) → U_kir va U_chiq ni yozing.","Birliklarni tenglang: U_chiq ni mV ga o'tkazing (1 V = 1000 mV). Masalan: 0,85 V / 10 mV = 850 / 10 = 85."]},
+ kdb:{src:"Oldingi topshiriqdagi K_u.",f:String.raw`K_u(\text{dB})=20\cdot\lg K_u`,st:["Kalkulyatorda lg — o'nli logarifm (log₁₀).","Masalan: K_u = 85 → 20 · lg 85 = 20 · 1,929 = 38,6 dB."]},
+ fl:{g:"afc",m:{ser:"afc",set:{f:50}},src:"«AChX K_u(f)» grafigi/jadvali — past chastotalar qismi (grafikning chap tomoni).",
+  f:String.raw`K(f_q)=\frac{K_{\max}}{\sqrt2}=0{,}707\cdot K_{\max}`,
+  st:["Jadvaldan eng katta K_u ni toping — bu K_max (o'rta chastotalarda).","0,707 · K_max ni hisoblang.","«O'lchashga o'tish» → f ni pastga qarab o'zgartiring va K_u ko'rsatkichi aynan 0,707·K_max bo'lgan chastotani toping. Bu f_q (Hz).","Jadvaldan topsangiz: K shu qiymatdan o'tadigan ikki qo'shni nuqta orasida interpolyatsiya qiling."]},
+ fh:{g:"afc",m:{ser:"afc",set:{f:1e5}},src:"«AChX K_u(f)» grafigi/jadvali — yuqori chastotalar qismi (grafikning o'ng tomoni).",
+  f:String.raw`K(f_{yu})=0{,}707\cdot K_{\max}`,
+  st:["K_max va 0,707·K_max — oldingi topshiriqdagi bilan bir xil.","«O'lchashga o'tish» → f ni yuqoriga qarab oshiring va K_u = 0,707·K_max bo'ladigan chastotani toping.","Javobni kHz da yozing: 1 kHz = 1000 Hz (masalan 245000 Hz → 245 kHz)."]},
+ ik:{m:{ser:"afc"},src:MEAS4+" — o'lchov panelidagi «I_K0» ko'rsatkichi (tinchlik rejimidagi kollektor toki; chastota va signalga bog'liq emas).",
+  f:String.raw`I_{K0}\approx\frac{U_B-0{,}7}{R_E},\qquad U_B=E_k\frac{R_2}{R_1+R_2}`,
+  st:["«O'lchashga o'tish» → panelda «I_K0 = … mA» ni o'qing va javobga aynan shu qiymatni yozing.","Formula faqat fizik ma'noni tushuntiradi: baza toki va bo'luvchi yuklanishi hisobga olinmagani uchun undan chiqqan son 5–15 % farq qiladi. Javob uchun ishlatmang."]}},
+6:{
+ k:{g:"a0",m:{ser:"a0",set:{f:1000}},src:"«AChX TB siz, U_kir = 2 mV» seriyasi: f = 1 kHz dagi K (yoki U_chiq / U_kir).",
+  f:String.raw`K=\frac{U_{\text{chiq}}}{U_{\text{kir}}}`,st:["«O'lchashga o'tish» (TB o'chirilgan, f = 1000 Hz) → «K» ni yoki U_kir va U_chiq ni yozing.","U_chiq ni mV ga o'tkazib bo'ling."]},
+ kf:{g:"a1",m:{ser:"a1",set:{f:1000}},src:"«AChX TB bilan, U_kir = 20 mV» seriyasi: f = 1 kHz dagi K_TB.",
+  f:String.raw`K_{\text{TB}}=\frac{U_{\text{chiq}}}{U_{\text{kir}}}`,st:["«O'lchashga o'tish» (TB yoqilgan, f = 1000 Hz) → «K» ni yozing."]},
+ F:{src:"Oldingi ikki topshiriqdagi K va K_TB.",f:String.raw`F=\frac{K}{K_{\text{TB}}}\quad(\text{nazariy: }F=1+\beta K)`,
+  st:v=>[`Masalan: K = 900, K_TB = 45 → F = 20.`,`Tekshiruv: variantingizda β = R1/(R1+R2) = ${nf(v.R1/(v.R1+v.R2),4)}.`]},
+ fh0:{g:"a0",m:{ser:"a0",set:{f:1e5}},src:"«AChX TB siz» grafigi/jadvali — yuqori chastotalar qismi.",
+  f:String.raw`K(f_{yu})=0{,}707\cdot K_{\max}`,
+  st:["Jadvaldan K_max ni toping va 0,707·K_max ni hisoblang.","«O'lchashga o'tish» → f ni oshirib K = 0,707·K_max bo'lgan chastotani toping.","Javob kHz da (Hz / 1000)."]},
+ fh1:{g:"a1",m:{ser:"a1",set:{f:1e6}},src:"«AChX TB bilan» grafigi/jadvali — yuqori chastotalar qismi.",
+  f:String.raw`K_{\text{TB}}(f_{yu,\text{TB}})=0{,}707\cdot K_{\text{TB},\max}`,
+  st:["TB bilan K_max ni toping (u K_TB ga yaqin), 0,707 ga ko'paytiring.","f ni oshirib shu qiymatga tushadigan chastotani toping. TB polosani kengaytiradi: f_yu,TB ≈ F · f_yu.","Javob kHz da."]}},
+7:{
+ k:{g:"a0",m:{ser:"a0",set:{E:100}},src:"«Amplituda xar. R_yu = ∞» seriyasi: E = 100 mV dagi U_kir va U_chiq (yoki «K» ko'rsatkichi).",
+  f:String.raw`K=\frac{U_{\text{chiq}}}{U_{\text{kir}}}`,st:["«O'lchashga o'tish» (R_yu = ∞, R_q = 0, E = 100 mV) → U_kir va U_chiq ni yozing (ikkalasi mV da).","Emitter qaytargichda K birdan sal kichik bo'ladi (0,9 … 0,99)."]},
+ kl:{g:"a1",m:{ser:"a1",set:{E:100}},src:"«Amplituda xar. R_yu = 100 Ω» seriyasi: E = 100 mV dagi U_kir va U_chiq.",
+  f:String.raw`K=\frac{U_{\text{chiq}}}{U_{\text{kir}}}`,st:["«O'lchashga o'tish» (R_yu = 100 Ω, E = 100 mV) → U_kir va U_chiq ni yozing.","Yuklama ulanganda K kamayadi."]},
+ zin:{g:"zq",m:{ser:"zq",set:{E:100}},src:"«Z_kir uchun: R_q = 10 kΩ» seriyasi (4-bosqich ro'yxatida eng oxirgisi): E = 100 mV dagi U_g (generator chiqishi) va U_kir (tranzistor bazasi).",
+  f:String.raw`Z_{\text{kir}}=R_q\cdot\frac{U_{\text{kir}}}{U_g-U_{\text{kir}}},\qquad R_q=10\ \text{k}\Omega`,
+  st:["«O'lchashga o'tish» (R_q = 10 kΩ, R_yu = ∞, E = 100 mV) → panelda «U_g» va «U_kir» ni yozing.","R_q va Z_kir kuchlanish bo'luvchi hosil qiladi: R_q dagi tushuv U_g − U_kir.","Masalan: U_g = 99 mV, U_kir = 80 mV → Z_kir = 10 · 80 / 19 ≈ 42 kΩ."]},
+ zout:{m:{ser:"a0",set:{E:100}},src:"E = 100 mV da ikki o'lchash: U_salt — R_yu = ∞ dagi U_chiq (1-topshiriq), U_yu — R_yu = 100 Ω dagi U_chiq (2-topshiriq).",
+  f:String.raw`Z_{\text{chiq}}=R_{yu}\left(\frac{U_{\text{salt}}}{U_{yu}}-1\right),\qquad R_{yu}=100\ \Omega`,
+  st:["Ikkala U_chiq ni ham E = 100 mV da yozing (E ni o'zgartirmang).","Masalan: U_salt = 97 mV, U_yu = 75 mV → Z_chiq = 100 · (1,293 − 1) ≈ 29 Ω."]},
+ um:{g:"a1",m:{ser:"a1",set:{E:3000}},src:"«Amplituda xar. R_yu = 100 Ω» seriyasi: E katta bo'lganda paneldagi «U_chiq−» ko'rsatkichi.",
+  f:String.raw`|U_{\text{chiq}-}|_{\max}=\left|\,U_{\text{chiq}-}\right|\ \text{(E oshirilganda o'zgarmay qolgan qiymat)}`,
+  st:["«O'lchashga o'tish» (R_yu = 100 Ω) → E ni 1000 → 2000 → 3000 mV gacha oshiring.","Ossillografda pastki yarim to'lqin «kesila» boshlaydi va «U_chiq−» endi o'zgarmaydi.","Shu qiymatning modulini (minus ishorasiz) mV da yozing."]}},
+8:{
+ kp:{g:"pl",m:{ser:"pl",set:{Uin:12}},src:"«Parametrik: U_chiq(U_kir), R_yu = 500 Ω» seriyasi: U_kir = 12 V, 15 V va 18 V dagi U_chiq — multimetrdagi 6 xonali ko'rsatkich.",
+  f:String.raw`K_{\text{st}}=\frac{\Delta U_{\text{kir}}/U_{\text{kir}}}{\Delta U_{\text{chiq}}/U_{\text{chiq}}}=\frac{6/15}{\big(U_{\text{chiq}}(18)-U_{\text{chiq}}(12)\big)/U_{\text{chiq}}(15)}`,
+  st:["«O'lchashga o'tish» → U_kir = 12 V, so'ng 15 V, so'ng 18 V qo'yib har safar U_chiq ni barcha 6 raqami bilan yozing.","⚠ Jadvaldagi qiymatlar bu topshiriq uchun yetarlicha aniq emas — ΔU_chiq juda kichik, faqat multimetr ko'rsatkichidan foydalaning.","ΔU_kir = 18 − 12 = 6 V, U_kir = 15 V. ΔU_chiq = U_chiq(18) − U_chiq(12)."]},
+ rp:{g:"pk",m:{ser:"pk",set:{RL:1000}},src:"«Parametrik: U_chiq(I_yu), U_kir = 15 V» seriyasi: R_yu = 1000 Ω va R_yu = 500 Ω dagi U_chiq va I_yu.",
+  f:String.raw`R_{\text{chiq}}=\left|\frac{\Delta U_{\text{chiq}}}{\Delta I_{yu}}\right|=\left|\frac{U_{\text{chiq}}(1000\,\Omega)-U_{\text{chiq}}(500\,\Omega)}{I_{yu}(1000\,\Omega)-I_{yu}(500\,\Omega)}\right|`,
+  st:["«O'lchashga o'tish» → R_yu = 1000 Ω da U_chiq va I_yu ni, so'ng R_yu = 500 Ω da yana ikkalasini yozing.","ΔU ni voltda, ΔI ni mA da olsangiz: R_chiq [Ω] = ΔU / ΔI · 1000."]},
+ kc:{g:"cl",m:{ser:"cl",set:{Uin:12}},src:"«Kompensatsion: U_chiq(U_kir), R_yu = 500 Ω» seriyasi: U_kir = 12, 15, 18 V dagi U_chiq (6 xonali multimetr ko'rsatkichi).",
+  f:String.raw`K_{\text{st}}=\frac{6/15}{\big(U_{\text{chiq}}(18)-U_{\text{chiq}}(12)\big)/U_{\text{chiq}}(15)}`,
+  st:["Parametrik stabilizatordagi kabi, lekin «Kompensatsion» seriyasida.","Bu yerda ΔU_chiq yana ham kichik (millivolt ulushlari) — barcha raqamlarni yozing. K_st parametrikdagidan ancha katta chiqadi."]},
+ rc:{g:"ck",m:{ser:"ck",set:{RL:1000}},src:"«Kompensatsion: U_chiq(I_yu), U_kir = 15 V» seriyasi: R_yu = 1000 Ω va R_yu = 100 Ω dagi U_chiq va I_yu.",
+  f:String.raw`R_{\text{chiq}}=\left|\frac{U_{\text{chiq}}(1000\,\Omega)-U_{\text{chiq}}(100\,\Omega)}{I_{yu}(1000\,\Omega)-I_{yu}(100\,\Omega)}\right|`,
+  st:["«O'lchashga o'tish» → R_yu = 1000 Ω, so'ng R_yu = 100 Ω da U_chiq va I_yu ni yozing.","R_chiq [Ω] = ΔU [V] / ΔI [mA] · 1000."]},
+ eta:{m:{ser:"ck",set:{RL:100}},src:"«Kompensatsion» sxema, U_kir = 15 V, R_yu = 100 Ω: paneldagi U_chiq, I_yu va I_kir.",
+  f:String.raw`\eta=\frac{U_{\text{chiq}}\cdot I_{yu}}{U_{\text{kir}}\cdot I_{\text{kir}}}\cdot100\ \%`,
+  st:["«O'lchashga o'tish» (kompensatsion, U_kir = 15 V, R_yu = 100 Ω) → U_chiq, I_yu, I_kir ni yozing.","Toklarni bir xil birlikda (mA) qoldiring — ular qisqaradi.","Masalan: 9,0 V · 88 mA / (15 V · 95 mA) · 100 = 55,6 %."]}},
+9:{
+ f0:{g:"r0",m:{ser:"ov"},src:"Avval «Umumiy AChX» seriyasidan cho'qqi qaysi chastotada ekanini taxminan toping, so'ng «R_sh = ∞: rezonans egri chizig'i» seriyasida aniqlang.",
+  f:String.raw`f_0:\ K(f_0)=K_{\max};\qquad f_0\approx\frac{1}{2\pi\sqrt{LC}}`,
+  st:["«O'lchashga o'tish» → f ni o'zgartirib K eng katta bo'ladigan chastotani toping (f ko'rsatkichi 6 xonali).","«Rezonans egri chizig'i (R_sh = ∞)» seriyasini tanlab «Avto-o'lchash» ni bosing — u joriy f atrofida ±25 % oraliqni o'lchaydi. Shuning uchun avval f ni cho'qqiga qo'ying.","Javobni kHz da yozing."],
+  chk:v=>`L = ${nf(v.L)} µH, C = ${nf(v.C)} nF → 1/(2π√LC) ≈ ${nf(1/(2*Math.PI*Math.sqrt(v.L*1e-6*v.C*1e-9))/1e3)} kHz (g'altak yo'qotishi tufayli biroz farq qilishi mumkin)`},
+ k0:{g:"r0",src:"«R_sh = ∞: rezonans egri chizig'i»: f = f₀ dagi K (paneldagi «K» yoki U_chiq / U_kir).",
+  f:String.raw`K_0=K(f_0)=\frac{U_{\text{chiq}}}{U_{\text{kir}}}`,st:["f = f₀ da paneldagi K ni yozing (U_chiq ni mV ga o'tkazib, U_kir ga bo'lsangiz ham bo'ladi)."]},
+ df:{g:"r0",src:"«R_sh = ∞: rezonans egri chizig'i»: K = 0,707·K₀ bo'lgan ikki chastota — f₀ dan pastdagi f_q va yuqoridagi f_yu.",
+  f:String.raw`2\Delta f_{0,7}=f_{yu}-f_q,\qquad K(f_q)=K(f_{yu})=0{,}707\cdot K_0`,
+  st:["0,707 · K₀ ni hisoblang.","4-bosqichda f ni f₀ dan pastga siljitib K = 0,707·K₀ bo'lgan f_q ni, yuqoriga siljitib f_yu ni toping (yoki jadvaldan interpolyatsiya).","2Δf = f_yu − f_q, javob kHz da."]},
+ q0:{src:"Oldingi topshiriqlardagi f₀ va 2Δf₀,₇ (ikkalasi bir xil birlikda, kHz).",f:String.raw`Q_e=\frac{f_0}{2\Delta f_{0,7}}`,st:["Masalan: f₀ = 465 kHz, 2Δf = 9,3 kHz → Q_e = 50."]},
+ q2:{g:"r2",m:{ser:"r2"},src:"«R_sh = 4,7 kΩ: rezonans egri chizig'i» seriyasi: yangi f₀', K₀' va 0,707·K₀' sathidagi f_q', f_yu'.",
+  f:String.raw`Q_e'=\frac{f_0'}{f_{yu}'-f_q'}`,
+  st:["«O'lchashga o'tish» (R_sh = 4,7 kΩ) → f ni rezonansga qo'ying, K₀' ni yozing.","0,707·K₀' sathida f_q' va f_yu' ni toping.","Yuklama konturni shuntlaydi — polosa kengayadi va Q kamayadi."]}},
+10:{
+ ki:{g:"ia",m:{ser:"ia",set:{f:1000}},src:"«Invertorlovchi: AChX K(f), U_kir = 20 mV» seriyasi: f = 1 kHz dagi K.",
+  f:String.raw`K=\left|\frac{U_{\text{chiq}}}{U_{\text{kir}}}\right|\approx\frac{R_{\text{tb}}}{R_1}`,
+  st:["«O'lchashga o'tish» (invertorlovchi, f = 1000 Hz) → «K» ni yozing (minus ishorasiz)."],chk:v=>`R_tb/R1 = ${nf(v.Rf/1e3)} kΩ / ${nf(v.R1/1e3)} kΩ = ${nf(v.Rf/v.R1)}`},
+ kn:{g:"na",m:{ser:"na",set:{f:1000}},src:"«Invertorlamaydigan: AChX K(f)» seriyasi: f = 1 kHz dagi K.",
+  f:String.raw`K=\frac{U_{\text{chiq}}}{U_{\text{kir}}}\approx1+\frac{R_{\text{tb}}}{R_1}`,
+  st:["«O'lchashga o'tish» (invertorlamaydigan, f = 1000 Hz) → «K» ni yozing."],chk:v=>`1 + R_tb/R1 = ${nf(1+v.Rf/v.R1)}`},
+ fh:{g:"ia",m:{ser:"ia",set:{f:1e5}},src:"«Invertorlovchi: AChX K(f)» grafigi/jadvali — yuqori chastotalar qismi.",
+  f:String.raw`K(f_{yu})=0{,}707\cdot K_0`,
+  st:["K₀ — past chastotalardagi (10 Hz … 1 kHz) K qiymati.","0,707·K₀ ni hisoblang; «O'lchashga o'tish» → f ni oshirib K shu qiymatga tushadigan chastotani toping.","Javob kHz da."]},
+ sr:{g:"sr",m:{ser:"sr",set:{Ug:5000}},src:"«SR uchun: meandr» seriyasi (4-bosqich ro'yxatida eng oxirgisi): katta kirish amplitudasida paneldagi «|dU/dt|max».",
+  f:String.raw`SR=\left|\frac{\Delta U_{\text{chiq}}}{\Delta t}\right|_{\max}\ \ [\text{V}/\mu\text{s}]`,
+  st:["«O'lchashga o'tish» (meandr, f = 1 kHz) → U_kir ni 1 V dan 10 V gacha oshiring.","Chiqish fronti qiya chiziqqa aylanadi; «|dU/dt|max» ko'rsatkichi o'sishdan to'xtagan qiymat — bu SR.","Ossillografdan ham: SR = (frontdagi kuchlanish o'zgarishi) / (shu o'zgarish vaqti, µs)."]},
+ us:{g:"im",m:{ser:"im",set:{Ug:10000}},src:"«Invertorlovchi: amplituda xar., f = 1 kHz» seriyasi: katta U_kir da paneldagi «U_chiq,max».",
+  f:String.raw`U_{\text{to'y}+}=U_{\text{chiq},\max}\ \text{(}U_{\text{kir}}\text{ oshganda o'zgarmay qolgan qiymat)}`,
+  st:["«O'lchashga o'tish» → U_kir ni 5 … 10 V gacha oshiring.","Grafikda U_chiq gorizontal chiziqqa chiqadi (to'yinish). Paneldagi «U_chiq,max» ni yozing."]}},
+11:{
+ f1:{g:"fc",m:{ser:"fc",set:{C:22}},src:"«f(C), R = 10 kΩ» seriyasi: C = 22 nF dagi «f_gen» ko'rsatkichi.",
+  f:String.raw`f=\frac{1}{2\pi RC}`,st:["«O'lchashga o'tish» (R = 10 kΩ, C = 22 nF, R2a = 16 kΩ, diodli) → «f_gen» ni Hz da yozing.","Formula — tekshiruv uchun: elementlar ±3 % tolerantlikka ega, shuning uchun o'lchangan qiymatni yozing."],
+  chk:()=>`1/(2π · 10·10³ · 22·10⁻⁹) ≈ 723 Hz`},
+ f2:{g:"f2",m:{ser:"f2",set:{C:10}},src:"«f(C), R = 4,7 kΩ» seriyasi (4-bosqich ro'yxatida): C = 10 nF dagi «f_gen». Yoki 1-topshiriqdagi f₁ dan hisoblang.",
+  f:String.raw`f_2=f_1\cdot\frac{R_1C_1}{R_2C_2}=f_1\cdot\frac{10\cdot22}{4{,}7\cdot10}=4{,}681\cdot f_1`,
+  st:["1-usul: «O'lchashga o'tish» (R = 4,7 kΩ, C = 10 nF) → «f_gen» ni yozing.","2-usul: f ∝ 1/(RC), shuning uchun f₂ = 4,681 · f₁ (f₁ — oldingi topshiriq javobi).","Javobni kHz da yozing (Hz / 1000)."]},
+ rcr:{g:"ua",m:{ser:"ua",set:{R2a:14}},src:"«U_m(R2a)» grafigi: U_m noldan ko'tarila boshlaydigan R2a qiymati.",
+  f:String.raw`K=1+\frac{R_{2a}+R_{2b}}{R_1}=3\ \Rightarrow\ R_{2a,\text{kr}}\approx2R_1-R_{2b}`,
+  st:["Grafikda U_m ≈ 0 dan keskin o'sa boshlaydigan nuqtani toping.","Aniqroq: «O'lchashga o'tish» → R2a ni 0,1 kΩ qadam bilan o'zgartiring; generatsiya paydo bo'ladigan (U_m > 0) eng kichik R2a — javob.","Formula — taxminiy tekshiruv (ko'prik elementlari ±3 %)."],
+  chk:v=>`2·R1 − R2b = 2·${v.R1/1e3} − ${v.R2b/1e3} = ${nf((2*v.R1-v.R2b)/1e3)} kΩ`},
+ um:{g:"ua",m:{ser:"ua",set:{R2a:16}},src:"«U_m(R2a)» seriyasi: R2a = 16 kΩ dagi «U_m» ko'rsatkichi (diodli stabilizatsiya).",
+  f:String.raw`U_m=\frac{U_{\max}-U_{\min}}{2}`,st:["«O'lchashga o'tish» (R = 10 kΩ, C = 22 nF, R2a = 16 kΩ, diodli) → «U_m» ni voltda yozing."]},
+ un:{g:"ns",m:{ser:"ns",set:{R2a:16}},src:"«Stabilizatsiyasiz: U_m(R2a)» seriyasi (diodlar o'chirilgan): R2a = 16 kΩ dagi «U_m».",
+  f:String.raw`U_m\approx U_{\text{to'y}}\ \text{(signal OK to'yinishi bilan cheklanadi)}`,
+  st:["«O'lchashga o'tish» (diodlar o'chirilgan, R2a = 16 kΩ) → «U_m» ni yozing.","Ossillografda sinusoida tepasi va pasti kesilganini ko'rasiz — amplituda manba kuchlanishiga yaqin."]}},
+12:{
+ f1:{g:"fc",m:{ser:"fc",set:{C:4.7,sch:1}},src:"«f(C), k_tb = 0,3» seriyasi (Kollpits sxemasi): C = 4,7 nF dagi «f_gen» (kHz).",
+  f:String.raw`f=\frac{1}{2\pi\sqrt{LC}}`,st:["«O'lchashga o'tish» (Kollpits, C = 4,7 nF, k_tb = 0,3) → «f_gen» ni kHz da yozing."],
+  chk:v=>`L = ${v.L} µH → 1/(2π√(L·4,7 nF)) ≈ ${nf(1/(2*Math.PI*Math.sqrt(v.L*1e-6*4.7e-9))/1e3)} kHz`},
+ f2:{g:"fc",m:{ser:"fc",set:{C:1,sch:1}},src:"«f(C), k_tb = 0,3» seriyasi: C = 1 nF dagi «f_gen» (kHz).",
+  f:String.raw`f_2\approx f_1\sqrt{\frac{C_1}{C_2}}=f_1\sqrt{4{,}7}`,st:["«O'lchashga o'tish» (C = 1 nF) → «f_gen» ni kHz da yozing.","Tekshiruv: f₂ ≈ 2,17 · f₁."]},
+ L:{src:"1-topshiriqdagi f (C = 4,7 nF da o'lchangan).",
+  f:String.raw`L=\frac{1}{4\pi^2f^2C}`,
+  st:["f ni Hz ga o'tkazing (kHz · 1000), C = 4,7 nF = 4,7·10⁻⁹ F.","L henrida chiqadi; µH ga o'tkazish uchun 10⁶ ga ko'paytiring.","Masalan: f = 73,4 kHz → L = 1/(39,48 · (73400)² · 4,7·10⁻⁹) ≈ 1,0·10⁻³ H = 1000 µH."]},
+ pcr:{g:"um",m:{ser:"um",set:{sch:1}},src:"«U_m(k_tb), C = 4,7 nF» grafigi/jadvali: U_m = 1 V bo'lgan k_tb.",
+  f:String.raw`k_{tb}=k_1+(k_2-k_1)\cdot\frac{1\ \text{V}-U_1}{U_2-U_1}`,
+  st:["Jadvaldan U_m 1 V dan sal kichik (k₁, U₁) va sal katta (k₂, U₂) qatorlarni toping.","Formula bilan interpolyatsiya qiling. Yoki 4-bosqichda k_tb ni rostlab U_m = 1,00 V ga keltiring."]},
+ um:{m:{ser:"fc",set:{C:4.7,sch:1}},src:"«f(C), k_tb = 0,3» rejimi: C = 4,7 nF dagi «U_m» ko'rsatkichi.",
+  f:String.raw`U_m=\frac{U_{\max}-U_{\min}}{2}`,st:["«O'lchashga o'tish» (C = 4,7 nF, k_tb = 0,3) → «U_m» ni voltda yozing."]}},
+13:{
+ T:{g:"tc",m:{ser:"tc",set:{C1:47}},src:"«Tranzistorli: T(C1)» seriyasi (R1 = R2 = 22 kΩ, C2 = 47 nF): C1 = 47 nF dagi «T» ko'rsatkichi.",
+  f:String.raw`T\approx0{,}693\,(R_1C_1+R_2C_2)`,st:["«O'lchashga o'tish» (C1 = 47 nF) → «T» ni ms da yozing.","Formula — tekshiruv: 0,693 · 2 · 22·10³ · 47·10⁻⁹ ≈ 1,43 ms (R, C ±5 %)."]},
+ k:{src:"Oldingi topshiriqdagi T va nominal R, C.",f:String.raw`k=\frac{T}{R_1C_1+R_2C_2},\qquad R_1C_1=R_2C_2=22\cdot10^3\cdot47\cdot10^{-9}=1{,}034\ \text{ms}`,
+  st:["Maxraj = 1,034 + 1,034 = 2,068 ms.","k = T [ms] / 2,068 (o'lchamsiz; nazariy ln 2 ≈ 0,693 ga yaqin)."]},
+ D:{g:"dr",m:{ser:"dr",set:{R2:47}},src:"«Tranzistorli: D(R2)» seriyasi (R1 = 22 kΩ, C1 = C2 = 47 nF): R2 = 47 kΩ dagi t_i va T (yoki «D = t_i/T» ko'rsatkichi).",
+  f:String.raw`D=\frac{t_i}{T}`,st:["«O'lchashga o'tish» (R2 = 47 kΩ) → t_i va T ni ms da yozing va bo'ling.","D — o'lchamsiz, 0 dan 1 gacha."]},
+ f5:{g:"f5",m:{ser:"f5",set:{C1:47}},src:"«NE555: f(C)» seriyasi (R_A = 10 kΩ, R_B = 22 kΩ): C = 47 nF dagi «f».",
+  f:String.raw`f\approx\frac{1{,}44}{(R_A+2R_B)\,C}`,st:["«O'lchashga o'tish» (NE555, C = 47 nF) → «f» ni Hz da yozing.","Tekshiruv: 1,44 / (54·10³ · 47·10⁻⁹) ≈ 567 Hz."]},
+ D5:{m:{ser:"f5",set:{C1:47}},src:"Shu rejim (NE555, R_A = 10 kΩ, R_B = 22 kΩ, C = 47 nF): t_i va T.",
+  f:String.raw`D=\frac{t_i}{T}\approx\frac{R_A+R_B}{R_A+2R_B}`,st:["«O'lchashga o'tish» → t_i va T ni yozing va bo'ling.","Tekshiruv: (10 + 22)/(10 + 44) ≈ 0,59."]}},
+14:{
+ voh:{g:"vtc",m:{ser:"vtc",set:{Uin:0}},src:"«7404 uzatish xarakteristikasi» seriyasi: U_kir = 0 V dagi U_chiq.",
+  f:String.raw`U_{OH}=U_{\text{chiq}}\big|_{U_{\text{kir}}=0}`,st:["«O'lchashga o'tish» (U_kir = 0) → «U_chiq» ni yozing. Jadvalda — birinchi qator."]},
+ vol:{g:"vtc",m:{ser:"vtc",set:{Uin:3}},src:"«7404 uzatish xarakteristikasi» seriyasi: U_kir = 3 V dagi U_chiq.",
+  f:String.raw`U_{OL}=U_{\text{chiq}}\big|_{U_{\text{kir}}=3\,\text{V}}`,st:["«O'lchashga o'tish» (U_kir = 3 V) → «U_chiq» ni yozing. Jadvalda — oxirgi qator."]},
+ vt:{g:"vtc",m:{ser:"vtc",set:{Uin:1.2}},src:"«7404 uzatish xarakteristikasi» grafigi: U_chiq = 1,5 V bo'lgan U_kir (keskin tushish qismi).",
+  f:String.raw`U_{\text{kir}}=U_1+(U_2-U_1)\cdot\frac{1{,}5-U_{\text{ch}1}}{U_{\text{ch}2}-U_{\text{ch}1}}`,
+  st:["O'tish juda keskin — «O'lchashga o'tish» → U_kir ni 0,005 V qadam bilan o'zgartirib U_chiq ≈ 1,5 V bo'lgan nuqtani toping.","Jadvaldan: U_chiq 1,5 V dan yuqori va past bo'lgan ikki qo'shni qator orasida interpolyatsiya qiling."]},
+ tpd:{m:{ser:"vtc",set:{mode:1}},src:MEAS4+": «Ossillograf» → «Dinamik» rejimi, 7404 (NOT) elementi — paneldagi «t_PHL (kursor)» va «t_PLH (kursor)».",
+  f:String.raw`t_{pd}=\frac{t_{PHL}+t_{PLH}}{2}`,st:["«O'lchashga o'tish» (dinamik rejim o'rnatiladi) → t_PHL va t_PLH ni ns da yozing.","t_PHL — chiqish 1 → 0 ga o'tishdagi kechikish, t_PLH — 0 → 1 ga."]},
+ xor:{g:"xor",src:"«XOR: chinlik jadvali» seriyasi — pastdagi jadvalning Y ustuni.",
+  st:["Jadval AB (o'nlik) bo'yicha tartiblangan: 0 = 00, 1 = 01, 2 = 10, 3 = 11.","Y ustunini yuqoridan pastga o'qib, 4 ta raqamni ketma-ket yozing (bo'sh joysiz)."]},
+ nor:{g:"nor",src:"«NOR: chinlik jadvali» seriyasi — pastdagi jadvalning Y ustuni.",
+  st:["AB = 00, 01, 10, 11 tartibida Y qiymatlarini ketma-ket 4 ta raqam qilib yozing."]},
+ fa:{g:"fa",src:"«To'liq jamlagich: chinlik jadvali» seriyasi — jadvaldagi ikkinchi ustun 2·C_chiq + S ga teng.",
+  st:["ABC (o'nlik) 0 … 7 tartibida o'qing.","Har bir qatordan S ni ajrating: qiymat toq (1 yoki 3) → S = 1; juft (0 yoki 2) → S = 0.","8 ta S bitini ketma-ket yozing."]}}};
+function calcHelpHTML(L,k){const H=(CALC_HELP[L.id]||{})[k.id];if(!H)return"";const val=x=>typeof x==="function"?x(V):x;
+ const sn=id=>{const s=L.series.find(x=>x.id===id);return s?s.name:id};const st=val(H.st);
+ return`<details class="hint" open><summary>📘 Qanday hisoblanadi: qiymat qayerdan olinadi va qaysi formula</summary>
+ ${H.src?`<p>📍 <b>Qiymat qayerdan olinadi:</b> ${mx(val(H.src))}</p>`:""}${H.f?`<p>📐 <b>Formula:</b></p><div class="formula">$$${val(H.f)}$$</div>`:""}
+ ${st&&st.length?`<p>🧮 <b>Tartib:</b></p><ol>${st.map(x=>`<li>${mx(x)}</li>`).join("")}</ol>`:""}${H.chk?`<p><small>🔎 <b>Taxminiy tekshiruv:</b> ${mx(val(H.chk))}</small></p>`:""}
+ <div class="row">${H.g&&L.series.some(s=>s.id===H.g)?`<button class="sec" data-g="${H.g}">📈 «${sn(H.g)}» grafigi va jadvali</button>`:""}${H.m?`<button class="sec" data-m="${k.id}">🔬 O'lchashga o'tish (rejim o'zi o'rnatiladi)</button>`:""}</div></details>`}
+function calcGoMeas(L,ld,k){const H=(CALC_HELP[L.id]||{})[k.id];if(!H||!H.m)return;const m=H.m,s=L.series.find(x=>x.id===m.ser);if(!s)return;
+ C._ser=s.id;Object.entries(s.fix||{}).forEach(([a,b])=>C[a]=b);const set=typeof m.set==="function"?m.set(V):(m.set||{});Object.entries(set).forEach(([a,b])=>C[a]=b);
+ C._calc=k.q;ld.step=4;save();render();window.scrollTo(0,0)}
+function stepCalc(P,L,ld){const T=L.tasks(V);const st=ld.calc;C._calc=null;
+ P.innerHTML=`<h2>${t("s5")}</h2><div class="card hint"><b>Qanday ishlash kerak:</b> har bir topshiriq ostida 📍 qiymat <b>qaysi o'lchashdan</b> olinishi, 📐 <b>qaysi formula</b> bilan hisoblanishi va 🧮 tartibi yozilgan.
+ «📈 grafigi va jadvali» tugmasi kerakli o'lchash natijalarini shu sahifada ochadi. «🔬 O'lchashga o'tish» tugmasi 4-bosqichga qaytaradi va kerakli rejimni o'zi o'rnatadi: ko'rsatkichni yozib oling va «↩ Hisoblashga qaytish» ni bosing.
+ Kerakli nuqta jadvalda aynan bo'lmasa, ikki qo'shni qator orasida interpolyatsiya qiling. <small>Ruxsat etilgan xatolik ±5 %, har bir topshiriqqa 3 ta urinish.</small></div>`+(L.id===1?`<p><small>\\(\\varphi_T = kT/q\\), T = ${V.T} K → \\(\\varphi_T\\) = ${nf(VT(V.T),4)} V</small></p>`:"")+
+ `<canvas class="plot" id="pl" width="440" height="240"></canvas><div class="row"><label>O'lchash natijasi:</label><select id="ps" style="flex:1">${L.series.map(s=>`<option value="${s.id}">${s.name} (${(ld.meas[s.id]||[]).length} nuqta)</option>`).join("")}</select></div><div id="ptb" style="max-height:170px;overflow:auto"></div>`+
+ T.map((k,i)=>{const s=st[k.id]||{};return`<div class="card"><b>${i+1}. ${mx(k.q)}</b>${calcHelpHTML(L,k)}<div class="row"><b>Javob:</b> <input id="a_${k.id}" type="${k.type==="bits"?"text":"number"}" step="any" value="${s.val??""}" ${s.ok||s.tries>=3?"disabled":""} style="width:130px"> ${k.unit}
  ${s.ok||s.tries>=3?"":`<button data-k="${k.id}">${t("check")}</button>`} <span>${s.tries?`${s.ok?`<span class=okc>${t("correct")}</span>`:`<span class=bad>${t("wrong")}</span>`} (${s.tries} ${t("tries")})${s.tries>=3&&!s.ok?` → ${k.type==="bits"?k.ans:fmt(k.ans,4)}`:""}`:""}</span></div></div>`}).join("")+
  (T.every(k=>st[k.id]&&(st[k.id].ok||st[k.id].tries>=3))?`<button id="nx">${t("next")}</button>`:"");
- const dr=()=>{const s=L.series.find(x=>x.id===$("#ps").value);plot($("#pl"),[{pts:ld.meas[s.id]||[]}],s.x,s.y,{logx:s.logx})};$("#ps").onchange=dr;dr();
+ const dr=()=>{const s=L.series.find(x=>x.id===$("#ps").value);const pts=(ld.meas[s.id]||[]).slice().sort((a,b)=>a[0]-b[0]);plot($("#pl"),[{pts}],s.x,s.y,{logx:s.logx});
+  $("#ptb").innerHTML=pts.length?`<table><tr><th>№</th><th>${s.x}</th><th>${s.y}</th></tr>${pts.map((p,i)=>`<tr><td>${i+1}</td><td>${(+p[0]).toPrecision(5)}</td><td>${(+p[1]).toPrecision(4)}</td></tr>`).join("")}</table>`:`<p><small>Bu seriya hali o'lchanmagan. Kerak bo'lsa «🔬 O'lchashga o'tish» tugmasidan foydalaning.</small></p>`};
+ $("#ps").onchange=dr;dr();
+ P.querySelectorAll("button[data-g]").forEach(b=>b.onclick=()=>{$("#ps").value=b.dataset.g;dr();$("#pl").scrollIntoView({behavior:"smooth",block:"start"})});
+ P.querySelectorAll("button[data-m]").forEach(b=>b.onclick=()=>{const k=T.find(x=>x.id===b.dataset.m);if(k)calcGoMeas(L,ld,k)});
  P.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{const k=T.find(x=>x.id===b.dataset.k);if(k.type==="bits"){const val=$("#a_"+k.id).value.replace(/[^01]/g,"");if(!val)return;const s=st[k.id]=st[k.id]||{tries:0};s.tries++;s.val=val;s.ok=val===k.ans;s.err=s.ok?0:1;save();render();return}const v=parseFloat($("#a_"+k.id).value.replace(",","."));if(!isFinite(v))return;
   const s=st[k.id]=st[k.id]||{tries:0};s.tries++;s.val=v;s.err=Math.abs(v-k.ans)/Math.abs(k.ans);s.ok=s.err<=0.05;save();render()});if($("#nx"))$("#nx").onclick=()=>go(6)}
 function stepConcl(P,L,ld){if(!ld.post.done){stepTest("post")(P,L,ld);return}
@@ -2353,7 +2587,7 @@ function stepConcl(P,L,ld){if(!ld.post.done){stepTest("post")(P,L,ld);return}
  <textarea id="cq" style="width:100%;height:90px;background:#0f172a;color:#e2e8f0">${ld.qaror||""}</textarea><br><button id="sv">${t("save")}</button> <span id="cm"></span>`;
  $("#sv").onclick=()=>{const v=$("#cc").value.trim(),q=$("#cq").value.trim();if(v.length<60){$("#cm").innerHTML=`<span class=bad>${t("concl")}</span>`;return}ld.concl=v;ld.qaror=q;ld.t1=Date.now();save();go(7)}}
 const Plus={score(L,ld){const T=L.tasks(V);const pre=10*(ld.pre.n||0)/L.pre.length,post=20*(ld.post.n||0)/L.post.length;
- const meas=20*L.series.filter(s=>(ld.meas[s.id]||[]).length>=s.min).length/L.series.length*Math.max(0.5,1-0.05*ld.asm.err);
+ const SRQ=L.series.filter(s=>s.min>0),meas=20*SRQ.filter(s=>(ld.meas[s.id]||[]).length>=s.min).length/SRQ.length*Math.max(0.5,1-0.05*ld.asm.err);
  const w=[1,1,0.7,0.4];let calc=0,acc=0;T.forEach(k=>{const s=ld.calc[k.id];if(!s)return;if(s.ok)calc+=30/T.length*w[s.tries]||0;acc+=20/T.length*Math.max(0,1-s.err/0.05)});
  const raw=pre+post+meas+calc+acc;return{pre,post,meas,calc,acc,raw,score:Math.min(100,Math.round(raw*1.085))}}};
 function stepReport(P,L,ld){const sc=Plus.score(L,ld);const T=L.tasks(V);const b=baho(L,ld);
@@ -2412,7 +2646,7 @@ function ctlHTML(c){if(c.type==="sel")return`<div class="row"><label>${c.label}<
  const lg=c.type==="log";return`<div class="row"><label>${c.label}</label><input type="range" id="k_${c.id}" min="${lg?Math.log10(c.min):c.min}" max="${lg?Math.log10(c.max):c.max}" step="${lg?0.002:c.step}" value="${lg?Math.log10(C[c.id]):C[c.id]}" style="flex:1"><input type="number" id="n_${c.id}" step="any" value="${+(+C[c.id]).toPrecision(4)}" style="width:90px"></div>`}
 function stepMeas(P,L,ld){if(!C._ser||!L.series.find(s=>s.id===C._ser))C._ser=L.series[0].id;const ser=()=>L.series.find(s=>s.id===C._ser);L.controls.forEach(c=>{if(C[c.id]===undefined)C[c.id]=c.val});
  const done=L.series.every(s=>(ld.meas[s.id]||[]).length>=s.min);
- P.innerHTML=`<h2>${t("s4")}</h2><div class="row"><label>${t("series")}</label><select id="ser" style="flex:1">${L.series.map(s=>`<option value="${s.id}" ${s.id===C._ser?"selected":""}>${s.name} (${(ld.meas[s.id]||[]).length}/${s.min})</option>`).join("")}</select></div>
+ P.innerHTML=`<h2>${t("s4")}</h2>${C._calc?`<div class="card hint">🔬 <b>Hisoblash topshirig'i uchun rejim o'rnatildi:</b> ${mx(C._calc)}<br>Kerakli ko'rsatkichni pastdagi o'lchov panelidan yozib oling, so'ng hisoblashga qayting. <button id="bk">↩ Hisoblashga qaytish</button></div>`:""}<div class="row"><label>${t("series")}</label><select id="ser" style="flex:1">${L.series.map(s=>`<option value="${s.id}" ${s.id===C._ser?"selected":""}>${s.name} (${(ld.meas[s.id]||[]).length}/${s.min})</option>`).join("")}</select></div>
  ${L.controls.map(ctlHTML).join("")}<div class="card" id="rd"></div>${L.wave?`<canvas id="osc" width="440" height="230" style="width:100%;border-radius:6px"></canvas>`:""}
  <div class="row"><button id="rec">${t("record")}</button><button id="au" class="sec">${t("auto")}</button><button id="cl" class="sec">${t("clear")}</button></div>
  <canvas class="plot" id="pl" width="440" height="280"></canvas><div id="tb" style="max-height:160px;overflow:auto"></div>${done?`<button id="nx" class="ok">${t("next")}</button>`:""}`;
@@ -2428,7 +2662,7 @@ function stepMeas(P,L,ld){if(!C._ser||!L.series.find(s=>s.id===C._ser))C._ser=L.
  $("#rec").onclick=()=>{rec();render()};$("#cl").onclick=()=>{ld.meas[ser().id]=[];save();render()};
  $("#au").onclick=()=>{const s=ser();if(s.combos){let j=0;$("#au").disabled=true;const tm2=setInterval(()=>{const cb=s.combos[j];Object.entries(cb).forEach(([k,val])=>setCtl(ctl(L,k),val));upd();rec();draw();if(++j>=s.combos.length){clearInterval(tm2);render()}},150);return}const c=ctl(L,s.sweep);const N=Math.max(s.min+6,16);let i=0;$("#au").disabled=true;const tm=setInterval(()=>{let u=i/(N-1);if(s.id==="fwd")u=Math.pow(u,0.5);if(s.sweep==="Vce"||s.sweep==="Vds")u=Math.pow(u,1.8);
   if(s.around){const z=2*u-1;u=0.5+0.5*Math.sign(z)*Math.pow(Math.abs(z),2)}if(i===0){s._f=s.around?C[s.sweep]/s.around:s.from;s._t=s.around?C[s.sweep]*s.around:s.to}const val=s.log?s._f*Math.pow(s._t/s._f,u):s._f+(s._t-s._f)*u;setCtl(c,+(+val).toPrecision(4));upd();rec();draw();if(++i>=N){clearInterval(tm);render()}},90)};
- if($("#nx"))$("#nx").onclick=()=>go(5);fixApply();upd();draw()}
+ if($("#nx"))$("#nx").onclick=()=>go(5);if($("#bk"))$("#bk").onclick=()=>{C._calc=null;go(5)};fixApply();upd();draw()}
 const MEZON=[
  {n:5,w:"a‘lo",t:"Talaba fanning mohiyatini to‘liq tushunadi, biladi, ifodalay oladi, aytib beradi, tasavvurga ega, mustaqil mushohada yuritadi, olgan bilimini amalda qo‘llay oladi, ijodiy fikrlaydi hamda mustaqil xulosa va qaror qabul qiladi."},
  {n:4,w:"yaxshi",t:"Talaba mustaqil mushohada yuritadi, olgan bilimini amalda qo‘llay oladi, fanning mohiyatini tushunadi, biladi, ifodalay oladi, aytib beradi va tasavvurga ega."},
