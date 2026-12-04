@@ -10,6 +10,9 @@
   var DL_BASE = { apk: 54, exe: 73 };
   var STORE = "elektronika_visitor_v1";
   var COUNTED = "elektronika_user_counted_v2";
+  /* Bu ID yangi (Google) hisoblagich yaratganini bildiradi. Eski (Supabase) davridan qolgan ID li
+     brauzer eski 130 foydalanuvchi ichida sanalgan, u qayta sanalmaydi. */
+  var ID_V2 = "elektronika_id_v2";
   var LABS_SENT = "elektronika_lab_marks_v2";
   var DL_CACHE = "elektronika_downloads_v2";
   var BEAT_MS = 60000;
@@ -42,6 +45,7 @@
     if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) return id;
     id = randomId();
     lsSet(STORE, id);
+    lsSet(ID_V2, "1");
     return id;
   }
 
@@ -213,8 +217,10 @@
   }
 
   function boot() {
+    var hadOldId = /^[A-Za-z0-9_-]{8,64}$/.test(lsGet(STORE) || "") && !lsGet(ID_V2);
     visitor = visitorId();
-    var isNew = !lsGet(COUNTED);
+    var isNew = !lsGet(COUNTED) && !hadOldId;
+    if (hadOldId && !lsGet(COUNTED)) lsSet(COUNTED, "1");
     call({ a: "visit", v: visitor, p: pageName(), n: isNew ? 1 : 0 }).then(function () {
       if (isNew) lsSet(COUNTED, "1");
     }).catch(function (e) {
