@@ -2,6 +2,8 @@
  * elektronika-tdpi.uz — sayt statistikasi (Supabase o'rniga, 2026-12).
  * Mustaqil Google Apps Script, Web app: "Execute as: Me", "Who has access: Anyone".
  * Hech qanday ruxsat (scope) talab qilmaydi: faqat Properties, Cache va Lock xizmatlari.
+ * Limit: Properties ga faqat tashrif va natija yozilganda murojaat qilinadi (har biri 2 ta amal),
+ * onlayn signal va statistika keshdan o'qiladi.
  *
  * So'rovlar (GET):
  *   ?a=visit&v=<id>&p=<sahifa>&n=1   — tashrif (n=1: bu brauzer birinchi marta keldi)
@@ -60,7 +62,7 @@ function handle_(p) {
 }
 
 function stats_() {
-  var d = load_();
+  var d = loadCached_();
   var on = online_();
   var total = 0;
   for (var i = 2; i <= 5; i++) total += d.marks[i] || 0;
@@ -90,7 +92,24 @@ function load_() {
   return d;
 }
 function save_(d) {
-  PropertiesService.getScriptProperties().setProperty('stats', JSON.stringify(d));
+  var json = JSON.stringify(d);
+  PropertiesService.getScriptProperties().setProperty('stats', json);
+  CacheService.getScriptCache().put('statsP', json, 300);
+}
+/* Faqat o'qish uchun: Properties kunlik limiti (50 000) sarflanmasin, nusxa keshdan olinadi. */
+function loadCached_() {
+  var c = CacheService.getScriptCache();
+  var raw = c.get('statsP');
+  if (!raw) {
+    raw = PropertiesService.getScriptProperties().getProperty('stats');
+    if (raw) c.put('statsP', raw, 300);
+  }
+  var d = raw ? JSON.parse(raw) : null;
+  if (!d) return load_();
+  d.days = d.days || {};
+  d.pages = d.pages || {};
+  d.marks = d.marks || { 2: 0, 3: 0, 4: 0, 5: 0 };
+  return d;
 }
 function today_() {
   return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
