@@ -2740,6 +2740,7 @@ function certHTML(sc,ld,remote){const c=CL[S.lang]||CL.uz,b=baho(lab(),ld);
  const raw=picked!=null&&picked!==""?Number(picked):localOverride(lab());
  const ov=raw>=2&&raw<=5?raw:null;const mark=ov||b.mark,row=MEZON.find(x=>x.n===mark)||MEZON[3],pct=(b.pct==null?sc.score:b.pct);const gt=mark+" — "+row.w+" · "+pct+"%";
  if(!ld.t1||!(ld.post&&ld.post.done))return`<div class="card"><small>${c.need}</small></div>`;
+ try{window.ELAB_STATS&&ELAB_STATS.lab(lab().id,mark,S.student&&S.student.id)}catch(e){}
  if(mark===2)return`<div class="card"><b>${c.grade}: <span class=bad>${gt}</span></b><br><small class=bad>${ov===2?c.ov:c.no}</small></div>`;
  return`<div class="card"><b>${c.grade}: <span class=okc>${gt}</span></b><br><br><button id="cert" class="ok">🎓 ${c.btn}</button>${certFoot()}</div>`}
 function certFoot(){try{const k=window.ELAB_CERT&&ELAB_CERT.kind&&ELAB_CERT.kind();if(!k)return "";return k.k==="R"?"<br><small>Sertifikat raqami o‘qituvchi jurnaliga yoziladi.</small>":"<br><small class=bad>Mehmon rejimida olingan sertifikat jurnalga yozilmaydi va tasdiqlanmagan hisoblanadi.</small>"}catch(e){return ""}}

@@ -1,14 +1,18 @@
-/* Sayt hisoblagichi. Ochiq publishable kalit (maxfiy emas).
-   Repoda tayyor Supabase klient topilmadi — shu kalit REST RPC orqali ishlatiladi.
-   Supabase ishlamasa sahifa buzilmasin: xatolar yutiladi, bir marta ogohlantiriladi. */
+/* Sayt hisoblagichi (2026-12 dan Google Apps Script; manba: site-stats/Kod.gs).
+   Xatolar sahifani buzmasin: yutiladi, bir marta ogohlantiriladi. */
 (function () {
   if (window.__elabHisoblagich) return;
   window.__elabHisoblagich = true;
 
-  var URL = "https://nwiwfqsdydqmyaqoqzzg.supabase.co";
-  var KEY = "sb_publishable_XuOOoYK4hrCVg9nmhsvkfA_3HqbSndO";
+  var ENDPOINT = "https://script.google.com/macros/s/AKfycbx7SGw8iuU3dhH-BQ1kR0D2k2z8IULE5ySVLgNO7ceVJeiY86C18q81_SEYopQ-PwA/exec";
+  var REPO_API = "https://api.github.com/repos/Univershteyn/elektronika-platforma/releases?per_page=100";
+  /* 2026-12-03 da o'chirilgan v1.0 relizining yuklab olishlari (GitHub hisobi bilan birga yo'qolgan). */
+  var DL_BASE = { apk: 54, exe: 73 };
   var STORE = "elektronika_visitor_v1";
-  var BEAT_MS = 30000;
+  var COUNTED = "elektronika_user_counted_v2";
+  var LABS_SENT = "elektronika_lab_marks_v2";
+  var DL_CACHE = "elektronika_downloads_v2";
+  var BEAT_MS = 60000;
   var warned = {};
 
   function warn(scope, err) {
@@ -16,6 +20,9 @@
     warned[scope] = true;
     try { console.warn("hisoblagich:", scope, err && err.message ? err.message : err); } catch (e) {}
   }
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
   function randomId() {
     var bytes = new Uint8Array(16);
@@ -31,21 +38,18 @@
   }
 
   function visitorId() {
-    try {
-      var id = localStorage.getItem(STORE) || "";
-      if (id.length >= 8 && id.length <= 64) return id;
-      id = randomId();
-      localStorage.setItem(STORE, id);
-      return id;
-    } catch (e) {
-      return randomId();
-    }
+    var id = lsGet(STORE) || "";
+    if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) return id;
+    id = randomId();
+    lsSet(STORE, id);
+    return id;
   }
 
   function pageName() {
     var path = (location.pathname || "/").toLowerCase();
     if (path.indexOf("laboratoriya") !== -1) return "laboratoriya";
     if (path.indexOf("maruza") !== -1) return "maruza";
+    if (path.indexOf("ilova") !== -1) return "ilova";
     return "bosh";
   }
 
@@ -60,29 +64,20 @@
     }
   }
 
-  function rpc(name, body) {
-    var opts = {
-      method: "POST",
-      headers: {
-        apikey: KEY,
-        Authorization: "Bearer " + KEY,
-        "Content-Type": "application/json",
-        Accept: "application/json"
-      },
-      body: JSON.stringify(body || {}),
-      credentials: "omit"
-    };
+  function call(params) {
+    var q = [];
+    for (var k in params) if (params[k] != null) q.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
+    var opts = { method: "GET", credentials: "omit", cache: "no-store" };
     try {
-      if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
-        opts.signal = AbortSignal.timeout(8000);
-      }
+      if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") opts.signal = AbortSignal.timeout(15000);
     } catch (e) {}
-    return fetch(URL + "/rest/v1/rpc/" + name, opts).then(function (res) {
-      if (!res.ok) throw new Error(name + " HTTP " + res.status);
-      return res.text().then(function (text) {
-        if (!text) return null;
-        try { return JSON.parse(text); } catch (e) { return null; }
-      });
+    return fetch(ENDPOINT + "?" + q.join("&"), opts).then(function (res) {
+      if (!res.ok) throw new Error(params.a + " HTTP " + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (!data || data.ok === false) throw new Error((data && data.error) || params.a);
+      paint(data);
+      return data;
     });
   }
 
@@ -95,16 +90,15 @@
   function fmtInt(v) {
     var n = num(v);
     if (n == null) return "—";
-    var rounded = Math.round(n);
-    try { return rounded.toLocaleString("uz-UZ"); } catch (e) { return String(rounded); }
+    var s = String(Math.round(n));
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   }
 
   function fmtPct(v) {
     var n = num(v);
     if (n == null) return "—";
-    var rounded = Math.round(n * 10) / 10;
-    var text = Math.abs(rounded - Math.round(rounded)) < 0.05 ? String(Math.round(rounded)) : rounded.toFixed(1);
-    return text + "%";
+    var r = Math.round(n * 10) / 10;
+    return (r % 1 === 0 ? String(r) : r.toFixed(1).replace(".", ",")) + "%";
   }
 
   function setText(key, text) {
@@ -114,33 +108,89 @@
     if (el) el.textContent = text;
   }
 
-  function paint(stats) {
-    if (!document.getElementById("site-stats")) return;
-    var s = stats;
-    if (typeof s === "string") {
-      try { s = JSON.parse(s); } catch (e) { s = null; }
-    }
-    if (!s || typeof s !== "object") s = null;
-    setText("visits", s ? fmtInt(s.visits_total) : "—");
-    setText("today", "bugun: " + (s ? fmtInt(s.visits_today) : "—"));
-    setText("users", s ? fmtInt(s.users_total) : "—");
-    setText("lab", s ? fmtInt(s.in_lab_now) : "—");
-    setText("online", "onlayn: " + (s ? fmtInt(s.online_now) : "—"));
-    setText("quality", s ? fmtPct(s.lab_quality_pct) : "—");
-    var graded = s ? num(s.labs_graded) : null;
-    setText("graded", graded == null ? "—" : fmtInt(graded) + " ta baholangan ish");
+  function paint(s) {
+    if (!document.getElementById("site-stats") || !s) return;
+    setText("visits", fmtInt(s.visits_total));
+    setText("today", "bugun: " + fmtInt(s.visits_today));
+    setText("users", fmtInt(s.users_total));
+    setText("users-note", "turli brauzerlar");
+    setText("lab", fmtInt(s.in_lab_now));
+    setText("online", "saytda onlayn: " + fmtInt(s.online_now));
+    var graded = num(s.labs_graded);
+    setText("quality", graded ? fmtPct(s.lab_quality_pct) : "—");
+    setText("graded", graded ? fmtInt(graded) + " ta ish, «4» va «5» ulushi" : "hali baholangan ish yo'q");
+    var web = s.pages && num(s.pages.ilova);
+    setText("web", fmtInt(web || 0));
   }
 
-  function refreshStats() {
+  /* ---------- ilova yuklab olishlar (GitHub o'zi sanaydi) ---------- */
+  function paintDownloads(d) {
+    if (!d) return;
+    setText("dl", fmtInt(d.apk + d.exe));
+    setText("dl-note", "Android: " + fmtInt(d.apk) + " · Windows: " + fmtInt(d.exe));
+  }
+
+  function downloads() {
     if (!document.getElementById("site-stats")) return;
-    rpc("get_site_stats", {}).then(function (data) {
-      paint(data);
+    var cached = null;
+    try { cached = JSON.parse(lsGet(DL_CACHE) || "null"); } catch (e) {}
+    if (cached) paintDownloads(cached);
+    if (cached && Date.now() - cached.at < 30 * 60 * 1000) return;
+    fetch(REPO_API, { credentials: "omit", headers: { Accept: "application/vnd.github+json" } }).then(function (res) {
+      if (!res.ok) throw new Error("github HTTP " + res.status);
+      return res.json();
+    }).then(function (list) {
+      var d = { apk: DL_BASE.apk, exe: DL_BASE.exe, at: Date.now() };
+      (list || []).forEach(function (r) {
+        (r.assets || []).forEach(function (a) {
+          var n = String(a.name || "").toLowerCase();
+          if (/\.apk$/.test(n)) d.apk += a.download_count || 0;
+          else if (/\.exe$/.test(n)) d.exe += a.download_count || 0;
+        });
+      });
+      lsSet(DL_CACHE, JSON.stringify(d));
+      paintDownloads(d);
     }).catch(function (e) {
-      warn("get_site_stats", e);
-      paint(null);
+      warn("downloads", e);
     });
   }
 
+  /* ---------- laboratoriya natijasi: laboratoriya sahifasi chaqiradi ---------- */
+  function fnv(s) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+    }
+    return ("0000000" + h.toString(16)).slice(-8);
+  }
+
+  var labQueue = {};
+  window.ELAB_STATS = {
+    /* Bir talaba + bir laboratoriya = bitta ish. Baho o'zgarsa (o'qituvchi tuzatsa), eski baho almashtiriladi. */
+    lab: function (labId, mark, student) {
+      mark = Number(mark);
+      if (!(mark >= 2 && mark <= 5) || !labId) return;
+      var who = String(student || "").trim().toLowerCase().replace(/\s+/g, "") || visitorId();
+      var key = "L" + labId + "-" + fnv(who + "|" + labId);
+      var sent = {};
+      try { sent = JSON.parse(lsGet(LABS_SENT) || "{}") || {}; } catch (e) {}
+      if (sent[key] === mark || labQueue[key] === mark) return;
+      labQueue[key] = mark;
+      call({ a: "lab", k: key, m: mark, pm: sent[key] || "" }).then(function () {
+        var now = {};
+        try { now = JSON.parse(lsGet(LABS_SENT) || "{}") || {}; } catch (e) {}
+        now[key] = mark;
+        lsSet(LABS_SENT, JSON.stringify(now));
+      }).catch(function (e) {
+        warn("lab", e);
+      }).then(function () {
+        delete labQueue[key];
+      });
+    }
+  };
+
+  /* ---------- tashrif va onlayn ---------- */
   var visitor = "";
   var timer = 0;
 
@@ -150,34 +200,32 @@
 
   function beat() {
     if (!visible() || !visitor) return Promise.resolve();
-    return rpc("heartbeat", { p_visitor: visitor, p_in_lab: inLab() }).catch(function (e) {
-      warn("heartbeat", e);
+    return call({ a: "beat", v: visitor, l: inLab() ? 1 : 0 }).catch(function (e) {
+      warn("beat", e);
     });
   }
 
-  function arm(immediate) {
+  function arm() {
     if (timer) clearInterval(timer);
     timer = 0;
-    if (!visible()) return Promise.resolve();
-    var pending = immediate ? beat() : Promise.resolve();
+    if (!visible()) return;
     timer = setInterval(beat, BEAT_MS);
-    return pending;
   }
 
   function boot() {
     visitor = visitorId();
-    /* Statistikani tashrif yozilgach so‘raymiz, aks holda birinchi sonlar 0 bo‘lib qoladi. */
-    rpc("track_visit", { p_visitor: visitor, p_page: pageName() }).catch(function (e) {
-      warn("track_visit", e);
-    }).then(function () {
-      return arm(true);
-    }).then(function () {
-      refreshStats();
+    var isNew = !lsGet(COUNTED);
+    call({ a: "visit", v: visitor, p: pageName(), n: isNew ? 1 : 0 }).then(function () {
+      if (isNew) lsSet(COUNTED, "1");
+    }).catch(function (e) {
+      warn("visit", e);
     });
+    arm();
+    downloads();
     document.addEventListener("visibilitychange", function () {
-      arm(true).then(refreshStats);
+      if (visible()) beat();
+      arm();
     });
-    setInterval(refreshStats, BEAT_MS);
   }
 
   try {
