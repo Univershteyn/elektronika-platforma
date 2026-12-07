@@ -21,7 +21,7 @@
   function warn(scope, err) {
     if (warned[scope]) return;
     warned[scope] = true;
-    try { console.warn("hisoblagich:", scope, err && err.message ? err.message : err); } catch (e) {}
+    try { console.warn("hisoblagiç:", scope, err && err.message ? err.message : err); } catch (e) {}
   }
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -54,7 +54,7 @@
     if (path.indexOf("laboratoriya") !== -1) return "laboratoriya";
     if (path.indexOf("maruza") !== -1) return "maruza";
     if (path.indexOf("ilova") !== -1) return "ilova";
-    return "bosh";
+    return "boş";
   }
 
   function inLab() {
@@ -122,7 +122,7 @@
     setText("online", "saytda onlayn: " + fmtInt(s.online_now));
     var graded = num(s.labs_graded);
     setText("quality", graded ? fmtPct(s.lab_quality_pct) : "—");
-    setText("graded", graded ? fmtInt(graded) + " ta ish, «4» va «5» ulushi" : "hali baholangan ish yo'q");
+    setText("graded", graded ? fmtInt(graded) + " ta iş, «4» va «5» uluşi" : "hali baholangan iş yöq");
     var web = s.pages && num(s.pages.ilova);
     setText("web", fmtInt(web || 0));
   }

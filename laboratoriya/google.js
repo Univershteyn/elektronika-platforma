@@ -93,13 +93,13 @@
 
   const net = {
     async lookup(code) {
-      if (!CFG.registryUrl) throw new Error("Sinf kodi hali ulanmagan. Sayt egasi reestrni qo‘yadi. Hozircha mehmon sifatida davom eting — natija jurnalga yozilmaydi.");
+      if (!CFG.registryUrl) throw new Error("Sinf kodi hali ulanmagan. Sayt egasi reestrni qöyadi. Hozirça mehmon sifatida davom eting — natija jurnalga yozilmaydi.");
       const r = await jsonp(CFG.registryUrl, { action: "lookup", code: code });
       if (!r || !r.ok) throw new Error("Kod topilmadi");
       return r;
     },
     async register(code, url, token) {
-      if (!CFG.registryUrl) throw new Error("Sinf kodi hali ulanmagan. Sayt egasi reestrni qo‘yadi. Laboratoriya va lokal jurnal ishlaydi.");
+      if (!CFG.registryUrl) throw new Error("Sinf kodi hali ulanmagan. Sayt egasi reestrni qöyadi. Laboratoriya va lokal jurnal işlaydi.");
       await postPlain(CFG.registryUrl, { action: "register", code: code, url: url, idToken: token });
       const r = await jsonp(CFG.registryUrl, { action: "lookup", code: code });
       if (!r || !r.ok) throw new Error("Kod reestrga yozilmadi");
@@ -117,7 +117,7 @@
     },
     async list(url, token) {
       const r = await jsonp(url, { action: "list", idToken: token });
-      if (!r || !r.ok) throw new Error((r && r.error) || "Ro‘yxat olinmadi");
+      if (!r || !r.ok) throw new Error((r && r.error) || "Röyxat olinmadi");
       return r;
     },
     async teacher(token) {
@@ -125,7 +125,7 @@
       return postJson(CFG.registryUrl, { action: "teacher", idToken: token });
     },
     async link(code, token) {
-      if (!CFG.registryUrl) throw new Error("Sinf kodi hali ulanmagan. Sayt egasi reestrni qo‘yadi.");
+      if (!CFG.registryUrl) throw new Error("Sinf kodi hali ulanmagan. Sayt egasi reestrni qöyadi.");
       return postJson(CFG.registryUrl, { action: "link", code: code, idToken: token });
     },
     async mark(url, token, sub, lab, gradeOverride) {
@@ -310,37 +310,37 @@
     el.hidden = true;
     el.innerHTML = `
       <div class="gcard" id="gGate">
-        <h2>Kim sifatida kirmoqchisiz?</h2>
-        <p>Google hisobi natijani o‘qituvchi jurnaliga yuboradi. Mehmon laboratoriyani bajara oladi, lekin jurnalga yozilmaydi.</p>
+        <h2>Kim sifatida kirmoqçisiz?</h2>
+        <p>Google hisobi natijani öqituvçi jurnaliga yuboradi. Mehmon laboratoriyani bajara oladi, lekin jurnalga yozilmaydi.</p>
         <div id="gGoogleSlot"></div>
         <p id="gGateMsg"></p>
-        <div class="grow"><button type="button" class="sec" id="gGuest">Mehmon sifatida davom etish</button></div>
+        <div class="grow"><button type="button" class="sec" id="gGuest">Mehmon sifatida davom etiş</button></div>
       </div>
       <div class="gcard" id="gRole" hidden>
         <h2>Hisobingiz</h2>
         <p id="gWho"></p>
         <div class="grow">
-          <button type="button" id="gAsTeacher">Men o‘qituvchiman</button>
+          <button type="button" id="gAsTeacher">Men öqituvçiman</button>
           <button type="button" class="sec" id="gAsStudent">Men talabaman</button>
         </div>
       </div>
       <div class="gcard" id="gForm" hidden>
         <h2>Talaba ma’lumoti</h2>
-        <p>Ism va familiya, kurs, guruh raqami va o‘qituvchi bergan integratsiya kodi.</p>
+        <p>Ism va familiya, kurs, guruh raqami va öqituvçi bergan integratsiya kodi.</p>
         <label for="gIsm">Ism</label><input id="gIsm" autocomplete="given-name">
         <label for="gFam">Familiya</label><input id="gFam" autocomplete="family-name">
         <label for="gKurs">Kurs</label>
         <select id="gKurs">${[1, 2, 3, 4].map(n => `<option value="${n}">${n}-kurs</option>`).join("")}</select>
         <label for="gGuruh">Guruh raqami</label>
         <select id="gGuruh">${Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">${i + 1}-guruh</option>`).join("")}</select>
-        <label for="gCode">O‘qituvchi kodi</label><input id="gCode" maxlength="80" autocapitalize="characters" placeholder="Masalan K7M2QP">
+        <label for="gCode">Öqituvçi kodi</label><input id="gCode" maxlength="80" autocapitalize="characters" placeholder="Masalan K7M2QP">
         <p id="gFormMsg"></p>
-        <div class="grow"><button type="button" id="gJoin">Jurnalga ulanish</button><button type="button" class="sec" id="gBack">Orqaga</button></div>
+        <div class="grow"><button type="button" id="gJoin">Jurnalga ulaniş</button><button type="button" class="sec" id="gBack">Orqaga</button></div>
       </div>
       <div class="gcard" id="gAccount" hidden>
         <h2>Hisob</h2>
         <p id="gAccText"></p>
-        <div class="grow"><button type="button" class="sec" id="gSignOut">Chiqish</button><button type="button" id="gCloseAcc">Yopish</button></div>
+        <div class="grow"><button type="button" class="sec" id="gSignOut">Çiqiş</button><button type="button" id="gCloseAcc">Yopiş</button></div>
       </div>`;
     document.body.appendChild(el);
     document.getElementById("gGuest").onclick = () => { state.mode = "guest"; state.student = null; save(state); paint(); };
@@ -394,8 +394,8 @@
 
   function noteText() {
     if (state.mode === "guest") return "Mehmon. Natija jurnalga yozilmaydi.";
-    if (state.mode === "student" && state.student) return "O‘qituvchi jurnali: " + (state.student.teacherName || state.student.code) + " · kod " + state.student.code;
-    if (state.mode === "teacher" && state.account) return "O‘qituvchi · " + state.account.email + (state.teacher && state.teacher.code ? " · kod " + state.teacher.code : "");
+    if (state.mode === "student" && state.student) return "Öqituvçi jurnali: " + (state.student.teacherName || state.student.code) + " · kod " + state.student.code;
+    if (state.mode === "teacher" && state.account) return "Öqituvçi · " + state.account.email + (state.teacher && state.teacher.code ? " · kod " + state.teacher.code : "");
     return "";
   }
 
@@ -422,7 +422,7 @@
     slot.innerHTML = "";
     const msg = document.getElementById("gGateMsg");
     if (MOCK) {
-      slot.innerHTML = `<p>Sinov rejimi: haqiqiy Google o‘rniga sinov hisobi.</p><div class="grow"><button type="button" id="gMockT">Sinov: o‘qituvchi</button><button type="button" class="sec" id="gMockS">Sinov: talaba</button></div>`;
+      slot.innerHTML = `<p>Sinov rejimi: haqiqiy Google örniga sinov hisobi.</p><div class="grow"><button type="button" id="gMockT">Sinov: öqituvçi</button><button type="button" class="sec" id="gMockS">Sinov: talaba</button></div>`;
       document.getElementById("gMockT").onclick = () => signInMock({ sub: "teacher-sub-1", email: "oqituvchi.sinov@gmail.com", name: "Oromiddinov Sardorbek" });
       document.getElementById("gMockS").onclick = () => signInMock({ sub: "student-sub-1", email: "talaba.sinov@gmail.com", name: "Madina Aliyeva" });
     }
@@ -431,7 +431,7 @@
       return;
     }
     if (!MOCK && msg && (!CFG.registryUrl || !CFG.templateUrl)) {
-      msg.textContent = "Google bilan kirish tayyor. O‘qituvchi jurnali (namuna jadval va sinf kodi) hali ulanmagan. Mehmon sifatida davom etsangiz, natija jurnalga yozilmaydi.";
+      msg.textContent = "Google bilan kiriş tayyor. Öqituvçi jurnali (namuna jadval va sinf kodi) hali ulanmagan. Mehmon sifatida davom etsangiz, natija jurnalga yozilmaydi.";
     }
     const holder = document.createElement("div");
     holder.id = "gBtn";
@@ -441,9 +441,9 @@
         gisInit();
         google.accounts.id.renderButton(holder, { theme: "filled_blue", size: "large", text: "signin_with", shape: "rectangular", width: 320 });
       } catch (e) {
-        if (msg) msg.textContent = "Google tugmasi ochilmadi. Mehmon sifatida kirishingiz mumkin — natija jurnalga yozilmaydi.";
+        if (msg) msg.textContent = "Google tugmasi oçilmadi. Mehmon sifatida kirişingiz mumkin — natija jurnalga yozilmaydi.";
       }
-    }).catch(() => { if (msg) msg.textContent = "Google tugmasi yuklanmadi. Internetni tekshiring yoki mehmon sifatida kiring."; });
+    }).catch(() => { if (msg) msg.textContent = "Google tugmasi yuklanmadi. Internetni tekşiring yoki mehmon sifatida kiring."; });
   }
   function loadGis() {
     if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
@@ -553,11 +553,11 @@
   }
 
   async function createCode(url) {
-    if (!state.account || state.mode !== "teacher") throw new Error("Avval o‘qituvchi sifatida Google bilan kiring");
-    if (!MOCK && !CFG.registryUrl) throw new Error("Sinf kodi hali ulanmagan. Sayt egasi reestrni qo‘yadi. Laboratoriya va lokal jurnal ishlaydi.");
+    if (!state.account || state.mode !== "teacher") throw new Error("Avval öqituvçi sifatida Google bilan kiring");
+    if (!MOCK && !CFG.registryUrl) throw new Error("Sinf kodi hali ulanmagan. Sayt egasi reestrni qöyadi. Laboratoriya va lokal jurnal işlaydi.");
     const code = makeCode();
     const endpoint = MOCK ? ("mock://" + code) : String(url || "").trim();
-    if (!MOCK && !validExec(endpoint)) throw new Error("Manzil https://script.google.com/macros/s/…/exec bo‘lishi kerak");
+    if (!MOCK && !validExec(endpoint)) throw new Error("Manzil https://script.google.com/macros/s/…/exec bölişi kerak");
     await api().setup(endpoint, code, state.account.token);
     await api().register(code, endpoint, state.account.token);
     state.teacher = { code: code, endpoint: endpoint, linked: true };
@@ -566,21 +566,21 @@
   }
 
   function linkText(error) {
-    if (error === "whoami") return "Jurnal skriptida egasini tasdiqlash (whoami) yo‘q. O‘z jadval nusxangizda Kengaytmalar → Apps Script kodini yangi nusxa bilan almashtiring. So‘ng Joylashtirish → Joylashtirishlarni boshqarish → qalamcha → Yangi versiya → Joylashtirish. Shundan keyin kodni shu yerga qayta yozing.";
-    if (error === "taken" || error === "owner") return "Bu kod boshqa Google hisobiga tegishli.";
-    if (error === "code") return "Kod topilmadi. 6 ta belgini tekshiring.";
-    if (error === "action") return "Reestr skripti hali yangilanmagan. Sayt egasi docs/registry-apps-script.gs ni yangi versiya qilib joylashi kerak. Shu brauzerda jurnal allaqachon ochilgan bo‘lsa, u saqlanadi.";
-    return "Bog‘lanmadi. Qayta urinib ko‘ring.";
+    if (error === "whoami") return "Jurnal skriptida egasini tasdiqlaş (whoami) yöq. Öz jadval nusxangizda Kengaytmalar → Apps Script kodini yangi nusxa bilan almaştiring. Söng Joylaştiriş → Joylaştirişlarni boşqariş → qalamça → Yangi versiya → Joylaştiriş. Şundan keyin kodni şu yerga qayta yozing.";
+    if (error === "taken" || error === "owner") return "Bu kod boşqa Google hisobiga tegişli.";
+    if (error === "code") return "Kod topilmadi. 6 ta belgini tekşiring.";
+    if (error === "action") return "Reestr skripti hali yangilanmagan. Sayt egasi docs/registry-apps-script.gs ni yangi versiya qilib joylaşi kerak. Şu brauzerda jurnal allaqaçon oçilgan bölsa, u saqlanadi.";
+    return "Boğlanmadi. Qayta urinib köring.";
   }
 
   let teacherJob = null;
   function lookupErrorText(code) {
     if (code === "token" || code === "exp") return "Google belgisi eskirgan. Qayta urinib, hisobni yangilang.";
-    if (code === "aud") return "Google belgisi bu sayt uchun emas.";
-    if (code === "action") return "Reestr skripti yangilanmagan. Sayt egasi yangi nusxani joylashi kerak.";
-    if (code === "javob") return "Reestr javobini o‘qib bo‘lmadi.";
-    if (code === "none") return "Bu hisobda jurnal yo‘q.";
-    return "Jurnalni olishda xato.";
+    if (code === "aud") return "Google belgisi bu sayt uçun emas.";
+    if (code === "action") return "Reestr skripti yangilanmagan. Sayt egasi yangi nusxani joylaşi kerak.";
+    if (code === "javob") return "Reestr javobini öqib bölmadi.";
+    if (code === "none") return "Bu hisobda jurnal yöq.";
+    return "Jurnalni olişda xato.";
   }
   async function ensureTeacher() {
     if (!state.account || state.mode !== "teacher") return state.teacher || null;
@@ -624,7 +624,7 @@
   }
 
   async function linkExisting(code) {
-    if (!state.account || state.mode !== "teacher") throw new Error("Avval o‘qituvchi sifatida Google bilan kiring");
+    if (!state.account || state.mode !== "teacher") throw new Error("Avval öqituvçi sifatida Google bilan kiring");
     const rec = await api().link(String(code || "").trim().toUpperCase(), state.account.token);
     if (!rec || !rec.ok) {
       const err = new Error(linkText(rec && rec.error));
@@ -739,38 +739,38 @@
     if (!pane || document.getElementById("gDrive")) return;
     const linked = state.teacher && state.teacher.code && state.teacher.linked;
     const look = state.lookup || { status: state.mode === "teacher" && state.account && !linked ? "loading" : "", error: "" };
-    const tpl = CFG.templateUrl ? `<a class="sec" style="display:inline-block;padding:7px 14px;border-radius:6px;text-decoration:none" target="_blank" rel="noopener" href="${esc(CFG.templateUrl)}">Jadval nusxasini olish</a>` : `<span>Namuna jadval hali ulanmagan. Sayt egasi havolani qo‘ygach, shu yerda «Jadval nusxasini olish» chiqadi. Hozircha lokal jurnal ishlaydi.</span>`;
-    const setup = `<p>Bu Google hisobida hali jurnal yo‘q. Birinchi marta shunday ochiladi.</p>
-        <ol style="margin:8px 0 8px 18px;color:#cbd5e1;font-size:13.5px"><li>${tpl}</li><li>Nusxada: Kengaytmalar → Apps Script → Joylashtirish → Veb-ilova. Bajarish: Men. Kirish: Hamma.</li><li>…/exec manzilini quyiga qo‘ying.</li></ol>
+    const tpl = CFG.templateUrl ? `<a class="sec" style="display:inline-block;padding:7px 14px;border-radius:6px;text-decoration:none" target="_blank" rel="noopener" href="${esc(CFG.templateUrl)}">Jadval nusxasini oliş</a>` : `<span>Namuna jadval hali ulanmagan. Sayt egasi havolani qöygaç, şu yerda «Jadval nusxasini oliş» çiqadi. Hozirça lokal jurnal işlaydi.</span>`;
+    const setup = `<p>Bu Google hisobida hali jurnal yöq. Birinçi marta şunday oçiladi.</p>
+        <ol style="margin:8px 0 8px 18px;color:#cbd5e1;font-size:13.5px"><li>${tpl}</li><li>Nusxada: Kengaytmalar → Apps Script → Joylaştiriş → Veb-ilova. Bajariş: Men. Kiriş: Hamma.</li><li>…/exec manzilini quyiga qöying.</li></ol>
         ${MOCK ? "" : `<input id="gExec" placeholder="https://script.google.com/macros/s/…/exec">`}
-        <div class="grow"><button type="button" id="gMint">${MOCK ? "Sinov kodini olish" : "Kodni olish"}</button></div>`;
-    const advanced = `<details id="gAdv"><summary style="color:#64748b;font-size:12px">Qo‘lda bog‘lash</summary>
+        <div class="grow"><button type="button" id="gMint">${MOCK ? "Sinov kodini oliş" : "Kodni oliş"}</button></div>`;
+    const advanced = `<details id="gAdv"><summary style="color:#64748b;font-size:12px">Qölda boğlaş</summary>
         <label for="gOldCode">Integratsiya kodi</label><input id="gOldCode" maxlength="12" autocapitalize="characters" placeholder="Masalan K7M2QP">
-        <div class="grow"><button type="button" class="sec" id="gLink">Shu hisobga bog‘lash</button></div></details>`;
+        <div class="grow"><button type="button" class="sec" id="gLink">Şu hisobga boğlaş</button></div></details>`;
     const errLine = look.error ? `<p style="color:#64748b;font-size:12px;margin:6px 0 0">reestr: ${esc(look.error)}</p>` : "";
     let body = "";
     if (linked) {
-      body = `<div class="gbig" id="gCodeBig">${esc(state.teacher.code)}</div><p>Shu kodni talabalarga bering. Talabalar va baholar Google jadvalingizdan keladi — telefon va kompyuterda bir xil.</p><div class="grow"><button type="button" id="gCopy">Kodni nusxalash</button><button type="button" class="sec" id="gPull">Jadvaldan yangilash</button><button type="button" class="sec" id="gNew">Yangi kod</button></div><p id="gDriveMsg">${esc(state.syncMsg || "")}</p>`;
+      body = `<div class="gbig" id="gCodeBig">${esc(state.teacher.code)}</div><p>Şu kodni talabalarga bering. Talabalar va baholar Google jadvalingizdan keladi — telefon va kompyuterda bir xil.</p><div class="grow"><button type="button" id="gCopy">Kodni nusxalaş</button><button type="button" class="sec" id="gPull">Jadvaldan yangilaş</button><button type="button" class="sec" id="gNew">Yangi kod</button></div><p id="gDriveMsg">${esc(state.syncMsg || "")}</p>`;
     } else if (look.status === "loading") {
       body = `<p id="gDriveMsg">Jurnal qidirilmoqda…</p>`;
     } else if (look.status === "none" && state.mode === "teacher" && state.account) {
       body = setup + advanced + `<p id="gDriveMsg"></p>` + errLine;
     } else if (state.mode === "teacher" && state.account) {
-      body = `<p>${esc(lookupErrorText(look.error || "javob"))}</p><div class="grow"><button type="button" id="gRetry">Qayta urinish</button></div>${errLine}${advanced}<p id="gDriveMsg"></p>`;
+      body = `<p>${esc(lookupErrorText(look.error || "javob"))}</p><div class="grow"><button type="button" id="gRetry">Qayta uriniş</button></div>${errLine}${advanced}<p id="gDriveMsg"></p>`;
     } else {
-      body = `<p>Kod olish uchun avval Google bilan kiring va «Men o‘qituvchiman» ni tanlang. Google hisobi panel paroli o‘rnini bosadi.</p><div class="grow"><button type="button" id="gOpenAuth">Google oynasini ochish</button></div>`;
+      body = `<p>Kod oliş uçun avval Google bilan kiring va «Men öqituvçiman» ni tanlang. Google hisobi panel paroli örnini bosadi.</p><div class="grow"><button type="button" id="gOpenAuth">Google oynasini oçiş</button></div>`;
     }
     pane.insertAdjacentHTML("afterbegin", `<div class="gdrive" id="gDrive">
       <b>Google Drive jurnali</b>
       <p style="margin:6px 0;color:#94a3b8;font-size:13px">${state.account ? esc(state.account.email) : "Google bilan kirilmagan."} ${MOCK ? "· sinov rejimi (haqiqiy Drive emas)" : ""}</p>
-      ${!MOCK && !CFG.registryUrl ? `<p>Sinf kodi hali ulanmagan. Sayt egasi reestrni qo‘yadi. Laboratoriya va lokal jurnal ishlaydi.</p>` : ""}
+      ${!MOCK && !CFG.registryUrl ? `<p>Sinf kodi hali ulanmagan. Sayt egasi reestrni qöyadi. Laboratoriya va lokal jurnal işlaydi.</p>` : ""}
       ${body}
     </div>`);
     const card = document.getElementById("gDrive");
     if (card && !document.getElementById("gToGuide")) {
       const bar = document.createElement("div");
       bar.className = "grow";
-      bar.innerHTML = `<button type="button" class="sec" id="gToGuide">Yo‘riqnoma</button>`;
+      bar.innerHTML = `<button type="button" class="sec" id="gToGuide">Yöriqnoma</button>`;
       card.appendChild(bar);
       document.getElementById("gToGuide").onclick = () => {
         window.TEACH.Teacher.tab = "guide";
@@ -795,7 +795,7 @@
       msg.textContent = "Tekshirilmoqda…";
       try {
         await linkExisting(code);
-        msg.textContent = "Bog‘landi. Endi barcha qurilmalarda shu jurnal ochiladi.";
+        msg.textContent = "Boğlandi. Endi barça qurilmalarda şu jurnal oçiladi.";
         window.TEACH.Teacher.render();
       } catch (e) { msg.textContent = e.message || "Xato"; }
     };
@@ -826,7 +826,7 @@
       msg.textContent = "Yangi kod yozilmoqda…";
       try {
         const code = await createCode(state.teacher.endpoint);
-        msg.textContent = "Yangi kod: " + code + ". Eski kod endi ishlamaydi.";
+        msg.textContent = "Yangi kod: " + code + ". Eski kod endi işlamaydi.";
         window.TEACH.Teacher.render();
       } catch (e) { msg.textContent = e.message || "Xato"; }
     };

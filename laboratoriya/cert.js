@@ -103,10 +103,10 @@
   }
   function accountText(status, k) {
     if (k === "M" || status === "guest") return "Mehmon — tasdiqlanmagan";
-    if (status === "valid") return "Ro‘yxatdan o‘tgan talaba";
-    if (status === "local") return "Google hisobi bog‘lanmagan";
-    if (status === "revoked" && k === "R") return "Ro‘yxatdan o‘tgan talaba";
-    if (status === "badcode" && k === "R") return "Ro‘yxatdan o‘tgan talaba";
+    if (status === "valid") return "Röyxatdan ötgan talaba";
+    if (status === "local") return "Google hisobi boğlanmagan";
+    if (status === "revoked" && k === "R") return "Röyxatdan ötgan talaba";
+    if (status === "badcode" && k === "R") return "Röyxatdan ötgan talaba";
     return "";
   }
   function pack(status, extra) {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>Smartboard Elektronika — Google bilan kirish</title>
+<title>Smartboard Elektronika — Google bilan kiriş</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b1220;color:#e2e8f0;font-family:"Segoe UI",Roboto,Arial,sans-serif;padding:16px}
@@ -22,13 +22,13 @@
 <body>
 <div class="card">
   <h1>Smartboard Elektronika</h1>
-  <p id="lead">Laboratoriya jurnali uchun Google hisobingiz bilan kiring. Kirgandan soʻng ilovaga avtomatik qaytasiz.</p>
+  <p id="lead">Laboratoriya jurnali uçun Google hisobingiz bilan kiring. Kirgandan söng ilovaga avtomatik qaytasiz.</p>
   <div id="btn"></div>
   <p id="msg"></p>
   <div id="done" hidden>
-    <p class="ok">Kirish muvaffaqiyatli.</p>
+    <p class="ok">Kiriş muvaffaqiyatli.</p>
     <p id="doneText">Ilovaga qayting.</p>
-    <a id="back" class="back" href="#" hidden>Ilovaga qaytish</a>
+    <a id="back" class="back" href="#" hidden>Ilovaga qaytiş</a>
   </div>
 </div>
 <script>
@@ -56,7 +56,7 @@
   }
 
   if ((!loopback && !android) || !validState || (loopback && (+loopback[1] < 1024 || +loopback[1] > 65535))) {
-    fail("Bu sahifa faqat Smartboard Elektronika ilovasidan ochiladi. Ilovada «Google bilan kirish» tugmasini bosing.");
+    fail("Bu sahifa faqat Smartboard Elektronika ilovasidan oçiladi. Ilovada «Google bilan kiriş» tugmasini bosing.");
     return;
   }
 
@@ -69,7 +69,7 @@
     document.getElementById("done").hidden = false;
     var back = document.getElementById("back");
     if (loopback) {
-      document.getElementById("doneText").textContent = "Ilovaga qaytilmoqda… Bu oynani yopishingiz mumkin.";
+      document.getElementById("doneText").textContent = "Ilovaga qaytilmoqda… Bu oynani yopişingiz mumkin.";
       location.replace(ret + "?" + query);
       return;
     }
@@ -77,7 +77,7 @@
     var intentUrl = "intent://auth?" + query + "#Intent;scheme=uzsmartboard;package=" + ANDROID_PACKAGE + ";end";
     back.href = intentUrl;
     back.hidden = false;
-    document.getElementById("doneText").textContent = "«Ilovaga qaytish» tugmasini bosing.";
+    document.getElementById("doneText").textContent = "«Ilovaga qaytiş» tugmasini bosing.";
     try { location.href = intentUrl; } catch (e) { /* tugma orqali */ }
   }
 
@@ -87,7 +87,7 @@
         client_id: CLIENT_ID,
         callback: function (resp) {
           if (resp && resp.credential) finish(resp.credential);
-          else msg.textContent = "Google javob bermadi. Qayta urinib koʻring.";
+          else msg.textContent = "Google javob bermadi. Qayta urinib köring.";
         },
         auto_select: true,
         cancel_on_tap_outside: false,
@@ -98,7 +98,7 @@
       });
       google.accounts.id.prompt();
     } catch (e) {
-      msg.textContent = "Google tugmasi ochilmadi. Sahifani yangilang.";
+      msg.textContent = "Google tugmasi oçilmadi. Sahifani yangilang.";
     }
   }
 
@@ -106,7 +106,7 @@
   s.src = "https://accounts.google.com/gsi/client";
   s.async = true;
   s.onload = start;
-  s.onerror = function () { msg.textContent = "Google yuklanmadi. Internetni tekshiring."; };
+  s.onerror = function () { msg.textContent = "Google yuklanmadi. Internetni tekşiring."; };
   document.head.appendChild(s);
 })();
 </script>
