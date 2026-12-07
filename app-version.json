@@ -1,0 +1,18 @@
+{
+  "version": "1.7.0",
+  "date": "2026-12-07",
+  "notes": [
+    "Yangi özbek alifbosi",
+    "Mustaqil taʼlim va oraliq yozma avtomatik baholanadi",
+    "Glossariy: animatsiyalar va «Batafsil» izohlar",
+    "Adabiyotlar: muallif rasmlari va kitob mazmuni"
+  ],
+  "android": {
+    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.7.0/elektronika-platforma.apk",
+    "sha256": "679df70a62625b2117df7916bbc9ec08ddc105457ae5fe13a2c51eb5ccb54c54"
+  },
+  "windows": {
+    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.7.0/elektronika-platforma.exe",
+    "sha256": "4f1cad3d4c35ba6567340bea557ca788f1c33cd24479f315a61be58e770b26a0"
+  }
+}
