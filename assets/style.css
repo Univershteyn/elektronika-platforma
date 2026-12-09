@@ -52,3 +52,7 @@ dialog#lb img{max-width:96vw;max-height:94vh;display:block}dialog#lb button{posi
 .stat-s{color:#475569;font-size:.88rem;margin-top:6px;min-height:1.35em}
 @media(max-width:760px){.hisob{grid-template-columns:1fr 1fr;gap:12px}.hisob article{padding:14px 10px 12px}.stat-k{font-size:.88rem}}
 @media(max-width:380px){.hisob{grid-template-columns:1fr}}
+
+.first{margin:22px 0 0;font-size:1.02rem;opacity:.95}.first a{color:#fde68a;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+nav{display:flex;flex-wrap:wrap}nav a{white-space:nowrap}
+@media(max-width:760px){nav a{padding:8px 7px;font-size:.95rem}}

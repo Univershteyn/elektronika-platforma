@@ -1,0 +1,364 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qöllanma — saytdan qanday foydalaniş · Elektronika va signallarni qayta işlaş</title>
+<meta name="description" content="elektronika-tdpi.uz saytidan foydalaniş böyiça qöllanma: talaba va öqituvçi uçun qadamma-qadam matn, rasmlar va video darslar.">
+<link rel="icon" href="../assets/emblem.png"><link rel="stylesheet" href="../assets/style.css">
+<style>
+.qhero{background:linear-gradient(135deg,#0b1f4d,#1e40af 60%,#0891b2);color:#fff;padding:48px 0 54px}
+.qhero h1{font-size:clamp(1.6rem,4vw,2.5rem);line-height:1.2;margin:0 0 12px}.qhero .lead{margin:0}
+.qhero .btns a{min-height:48px;padding:12px 20px}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;align-items:start}
+.toc{position:sticky;top:84px;background:#fff;border-radius:16px;padding:16px 14px;box-shadow:0 4px 18px rgba(15,23,42,.08);margin-top:40px;max-height:calc(100vh - 110px);overflow:auto}
+.toc b{display:block;margin:0 6px 8px;color:#0b1f4d}.toc ol{margin:0;padding:0;list-style:none;counter-reset:t}
+.toc li{counter-increment:t}.toc a{display:block;padding:7px 8px;border-radius:8px;text-decoration:none;color:#1e3a8a;font-weight:600;font-size:.95rem;line-height:1.3}
+.toc a::before{content:counter(t) ". ";color:#64748b}.toc a:hover,.toc a.on{background:#eff6ff}
+.toc .grp{margin:12px 8px 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:#64748b;font-weight:700}
+.toc details{display:none}
+main.doc{min-width:0}
+.doc section{scroll-margin-top:80px}
+.doc h2{font-size:1.75rem;margin:44px 0 6px;line-height:1.25}.doc h2 .who{display:inline-block;font-size:.8rem;vertical-align:middle;border-radius:999px;padding:4px 10px;margin-left:8px;font-weight:700}
+.who.t{background:#dbeafe;color:#1e40af}.who.o{background:#fef3c7;color:#92400e}.who.h{background:#dcfce7;color:#166534}
+.doc h3{font-size:1.2rem;margin:26px 0 8px}
+.doc .box{background:#fff;border-radius:18px;padding:22px 24px;box-shadow:0 4px 18px rgba(15,23,42,.08);margin:14px 0}
+.doc p,.doc li{font-size:1.04rem}
+.steps{counter-reset:s;list-style:none;padding:0;margin:10px 0}
+.steps>li{counter-increment:s;position:relative;padding:4px 0 10px 46px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;background:#1e40af;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+kbd,.btnname{display:inline-block;background:#eef2ff;border:1px solid #c7d2fe;border-radius:7px;padding:0 7px;font:600 .95em system-ui,sans-serif;color:#1e3a8a;white-space:nowrap}
+.tip{background:#eff6ff;border-left:4px solid #1e40af;padding:12px 14px;border-radius:8px;margin:12px 0}
+.warn2{background:#fff7ed;border-left:4px solid #f59e0b;padding:12px 14px;border-radius:8px;margin:12px 0}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:14px 0}
+figure{margin:0}.shot a{display:block;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 3px 12px rgba(15,23,42,.08);background:#fff}
+.shot img{display:block;width:100%;height:auto}.shot figcaption,.vid figcaption{font-size:.92rem;color:#475569;margin-top:6px;line-height:1.4}
+[hidden]{display:none!important}
+.vid{margin:16px 0}.yt{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0b1f4d center/cover no-repeat;box-shadow:0 6px 22px rgba(15,23,42,.18);cursor:pointer}
+.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.yt button{position:absolute;inset:0;margin:auto;width:84px;height:60px;border:0;border-radius:16px;background:rgba(220,38,38,.92);color:#fff;font-size:28px;cursor:pointer}
+.vlist img{aspect-ratio:16/9;object-fit:cover;background:#0b1f4d}
+.vid figcaption b{color:#0b1f4d}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:14px 0}
+.quick a{display:block;background:#fff;border-radius:16px;padding:18px;text-decoration:none;box-shadow:0 4px 18px rgba(15,23,42,.08);border-top:4px solid #1e40af;transition:transform .15s}
+.quick a:hover{transform:translateY(-3px)}.quick .n{font-weight:800;color:#f59e0b;font-size:1.5rem}.quick h3{margin:2px 0 4px;font-size:1.1rem}.quick p{margin:0;color:#475569;font-size:.95rem}
+.quick a:nth-child(2){border-top-color:#0891b2}.quick a:nth-child(3){border-top-color:#16a34a}.quick a:nth-child(4){border-top-color:#7c3aed}
+table.map{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 18px rgba(15,23,42,.08);font-size:.98rem}
+.map th,.map td{padding:10px 12px;text-align:left;border-bottom:1px solid #e2e8f0;vertical-align:top}.map th{background:#0b1f4d;color:#fff}
+.map td:first-child{font-weight:700;white-space:nowrap}.map a{color:#1e40af;font-weight:600}
+.vlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0}
+.vlist a{display:block;text-decoration:none;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 18px rgba(15,23,42,.08)}
+.vlist img{display:block;width:100%;height:auto}.vlist span{display:block;padding:10px 12px;font-weight:700;color:#0b1f4d;line-height:1.3}.vlist small{color:#64748b;font-weight:600}
+.faq details{background:#fff;border-radius:14px;margin:10px 0;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.faq summary{cursor:pointer;padding:16px 18px;font-weight:700;list-style:none;position:relative;padding-right:44px}
+.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";position:absolute;right:18px;top:12px;font-size:1.4rem;color:#1e40af}
+.faq details[open] summary::after{content:"–"}.faq details>div{padding:0 18px 14px}
+.totop{position:fixed;right:16px;bottom:16px;z-index:6;width:48px;height:48px;border-radius:50%;background:#1e40af;color:#fff;display:none;align-items:center;justify-content:center;text-decoration:none;font-size:1.3rem;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.totop.on{display:flex}
+dialog#zoom{border:0;padding:0;background:transparent;max-width:98vw;max-height:98vh}dialog#zoom::backdrop{background:rgba(0,0,0,.85)}
+dialog#zoom img{max-width:98vw;max-height:94vh;display:block;border-radius:8px}dialog#zoom button{position:absolute;top:8px;right:8px;width:48px;height:48px;border-radius:50%;border:0;font-size:22px;cursor:pointer}
+@media(max-width:960px){.layout{grid-template-columns:1fr;gap:0}.toc{position:static;margin-top:24px;max-height:none;padding:0;overflow:visible}
+ .toc>b,.toc>ol,.toc>.grp{display:none}.toc details{display:block}.toc summary{cursor:pointer;padding:14px 16px;font-weight:700;color:#0b1f4d}
+ .toc details ol{padding:0 8px 10px}}
+@media(max-width:760px){.top{position:static}.doc section{scroll-margin-top:12px}.doc h2{font-size:1.45rem}.doc .box{padding:16px}.shots{grid-template-columns:1fr}.map td:first-child{white-space:normal}.steps>li{padding-left:42px}}
+</style></head><body>
+<header class="top"><div class="wrap nav"><a class="brand" href="../"><img src="../assets/emblem.png" alt="TerDPI gerbi"><span>TerDPI · Fizika kafedrasi</span></a>
+<nav><a href="../">Boş sahifa</a><a href="#tez">Tez boşlaş</a><a href="#talaba">Talaba</a><a href="#oqituvchi">Öqituvçi</a><a href="#videolar" data-video-ui hidden>Videolar</a><a href="#savollar">Savollar</a></nav></div></header>
+
+<section class="qhero"><div class="wrap">
+<p class="tag">Qöllanma · matn va rasmlar</p>
+<h1>Saytdan qanday foydalaniş</h1>
+<p class="lead">Saytga birinçi marta kirgan bölsangiz, «Tez boşlaş» bölimidan boşlang: 4 ta qadamda nima qayerdaligini bilib olasiz. Söng özingizga kerakli qismni oçing: talaba yoki öqituvçi.</p>
+<div class="btns"><a class="btn pri" href="#tez">Tez boşlaş</a><a class="btn sec" href="#talaba">Men talabaman</a><a class="btn sec" href="#oqituvchi">Men öqituvçiman</a><a class="btn sec" href="#videolar" data-video-ui hidden>▶ Video darslar</a></div>
+</div></section>
+
+<div class="wrap layout">
+<aside class="toc" aria-label="Mundarija">
+<b>Mundarija</b>
+<ol>
+<li><a href="#tez">Tez boşlaş</a></li>
+<li><a href="#harakat">Saytda harakatlaniş</a></li>
+</ol>
+<div class="grp">Talaba uçun</div>
+<ol style="counter-reset:t 2">
+<li><a href="#talaba">Google bilan röyxatdan ötiş</a></li>
+<li><a href="#lab">Laboratoriya işini bajariş</a></li>
+<li><a href="#nazorat">Nazorat va mustaqil ta'lim</a></li>
+</ol>
+<div class="grp">Öqituvçi uçun</div>
+<ol style="counter-reset:t 5">
+<li><a href="#oqituvchi">Jurnal oçiş va kod oliş</a></li>
+<li><a href="#natijalar">Natijalar, sertifikat, eksport</a></li>
+<li><a href="#onazorat">Nazorat va baholar jurnali</a></li>
+</ol>
+<div class="grp">Hamma uçun</div>
+<ol style="counter-reset:t 8">
+<li><a href="#yuklab">Ilovani yuklab oliş</a></li>
+<li data-video-ui hidden><a href="#videolar">Video darslar</a></li>
+<li><a href="#savollar">Köp beriladigan savollar</a></li>
+</ol>
+<details><summary>☰ Mundarija</summary><ol>
+<li><a href="#tez">Tez boşlaş</a></li><li><a href="#harakat">Saytda harakatlaniş</a></li><li><a href="#talaba">Talaba: röyxatdan ötiş</a></li><li><a href="#lab">Talaba: laboratoriya işi</a></li><li><a href="#nazorat">Talaba: nazorat va MT</a></li><li><a href="#oqituvchi">Öqituvçi: jurnal va kod</a></li><li><a href="#natijalar">Öqituvçi: natijalar</a></li><li><a href="#onazorat">Öqituvçi: nazorat</a></li><li><a href="#yuklab">Ilovani yuklab oliş</a></li><li data-video-ui hidden><a href="#videolar">Video darslar</a></li><li><a href="#savollar">Savollar</a></li>
+</ol></details>
+</aside>
+
+<main class="doc">
+
+<section id="tez">
+<h2>Tez boşlaş <span class="who h">5 daqiqa</span></h2>
+<p>Sayt uç qismdan iborat: <b>ma'ruzalar</b>, <b>virtual laboratoriya</b> va <b>ilova</b> (unda nazorat va mustaqil ta'lim bor). Quyidagi tartibda boşlang:</p>
+<div class="quick">
+<a href="#harakat"><span class="n">1</span><h3>Saytni tanişing</h3><p>Boş sahifadagi menyu va «Bölimlar» kartalari. Heç qanday röyxat kerak emas.</p></a>
+<a href="#talaba"><span class="n">2</span><h3>Google bilan kiring</h3><p>Talaba: Gmail + öqituvçi bergan 6 belgili kod. Bir marta kiritiladi.</p></a>
+<a href="#lab"><span class="n">3</span><h3>Laboratoriya işi</h3><p>8 bosqiç: test, nazariya, sxema, ölçaş, hisob, xulosa va hisobot. Baho özi qöyiladi.</p></a>
+<a href="#nazorat"><span class="n">4</span><h3>Nazorat va MT</h3><p>Ilova veb-versiyasida: joriy, oraliq, yakuniy nazorat va MT-1…MT-6.</p></a>
+</div>
+<h3>Saytning xaritasi</h3>
+<div style="overflow-x:auto">
+<table class="map">
+<tr><th>Bölim</th><th>Nima bor</th><th>Kiriş kerakmi?</th></tr>
+<tr><td><a href="../">Boş sahifa</a></td><td>Menyu, bölimlar, muallif, yuklab oliş, statistika</td><td>Yöq</td></tr>
+<tr><td><a href="../maruza/">Ma'ruzalar</a></td><td>12 mavzu: çapda matn, öngda simulyatsiya. Atamani bosing — modeli oçiladi</td><td>Yöq</td></tr>
+<tr><td><a href="../laboratoriya/">Virtual laboratoriya</a></td><td>14 ta 3D laboratoriya işi, avtomatik baho, PDF hisobot va sertifikat. Öqituvçi paneli şu yerda</td><td>Parol (öqituvçidan) + Google. Mehmon ham bajara oladi, lekin baho jurnalga tuşmaydi</td></tr>
+<tr><td><a href="../ilova/">Ilova (veb-versiya)</a></td><td>Ma'ruza, laboratoriya, mustaqil ta'lim, glossariy, adabiyotlar, nazorat oliş</td><td>Nazorat va MT uçun Google</td></tr>
+<tr><td><a href="../#yuklab">Yuklab oliş</a></td><td>Android (.apk), Windows (.exe) va iPhone uçun veb-versiya</td><td>Yöq</td></tr>
+</table></div>
+<p class="tip">💡 Bitta Google hisobi hamma joyda işlaydi: laboratoriyada röyxatdan ötgan bölsangiz, ilovadagi nazorat va MT da qayta kiriş şart emas (bir xil brauzerda).</p>
+</section>
+
+<section id="harakat">
+<h2>Saytda harakatlaniş <span class="who h">hamma uçun</span></h2>
+<div class="box">
+<ol class="steps">
+<li><b>Yuqoridagi menyu</b> doim körinib turadi: <span class="btnname">Bölimlar</span>, <span class="btnname">Qöllanma</span>, <span class="btnname">Muallif</span>, <span class="btnname">Yuklab oliş</span>, <span class="btnname">Huquq</span>. Bosganingizda sahifa kerakli joyga özi suriladi.</li>
+<li>Katta tugmalar: <span class="btnname">Ma'ruzalarni oçiş</span> va <span class="btnname">Virtual laboratoriya</span>. Pastda «Bölimlar» kartalari ham şu sahifalarga olib boradi.</li>
+<li><b>Ma'ruzalar sahifasida</b> <span class="btnname">☰ Mavzular</span> barça mavzular röyxatini oçadi. <span class="btnname">▲</span> <span class="btnname">▼</span> — oldingi/keyingi bölim, <span class="btnname">A−</span> <span class="btnname">A+</span> — şrift ölçami, <span class="btnname">⛶</span> — töliq ekran, <span class="btnname">✏️</span> — doskada yoziş.</li>
+<li>Matndagi <b>ajratilgan atamani</b> bosing — öng panelda uning ta'rifi, formulasi va interaktiv modeli oçiladi.</li>
+<li>Har bir sahifaning pastki çap burçagida <span class="btnname">⌂ Boş sahifa</span> tugmasi bor — u sizni boşiga qaytaradi.</li>
+</ol>
+</div>
+<div class="shots">
+<figure class="shot"><a href="img/01-bosh-sahifa.webp"><img src="img/01-bosh-sahifa.webp" alt="Boş sahifa: yuqorida menyu va ikki asosiy tugma" width="1280" height="800" loading="lazy"></a><figcaption>Boş sahifa: yuqorida menyu, örtada asosiy tugmalar.</figcaption></figure>
+<figure class="shot"><a href="img/02-bolimlar.webp"><img src="img/02-bolimlar.webp" alt="Bölimlar kartalari" width="1280" height="800" loading="lazy"></a><figcaption>«Bölimlar»: Ma'ruzalar, Virtual laboratoriya va Qöllanma.</figcaption></figure>
+<figure class="shot"><a href="img/04-maruza-mavzular.webp"><img src="img/04-maruza-mavzular.webp" alt="Ma'ruzalar sahifasida mavzular röyxati" width="1280" height="800" loading="lazy"></a><figcaption>Ma'ruzalar: «☰ Mavzular» bosilganda mavzu va bölimlar röyxati.</figcaption></figure>
+<figure class="shot"><a href="img/05-maruza-atama.webp"><img src="img/05-maruza-atama.webp" alt="Atama bosilganda öng panelda simulyatsiya" width="1280" height="800" loading="lazy"></a><figcaption>Ajratilgan atama bosilganda öngda uning interaktiv modeli oçiladi.</figcaption></figure>
+</div>
+<figure class="vid" id="v1" hidden><div class="yt"></div><figcaption><b>▶ 1-video. Saytda harakatlaniş</b></figcaption></figure>
+</section>
+
+<section id="talaba">
+<h2>Google bilan röyxatdan ötiş va jurnalga ulaniş <span class="who t">talaba</span></h2>
+<p>Natijalaringiz öqituvçi jurnaliga tuşişi uçun Google hisobi bilan bir marta röyxatdan ötasiz va öqituvçi bergan <b>6 belgili kodni</b> kiritasiz. Parol söralmaydi — Google hisobi tasdiqlaydi.</p>
+<div class="box">
+<ol class="steps">
+<li>Boş sahifada <span class="btnname">Virtual laboratoriya</span> ni bosing. Laboratoriya parolini kiriting (uni öqituvçi aytadi) va <span class="btnname">OK</span> ni bosing.</li>
+<li>«Kim sifatida kirmoqçisiz?» oynasida <span class="btnname">Sign in with Google</span> (Google hisobingiz bilan kiring) tugmasini bosing va öz Gmail hisobingizni tanlang.</li>
+<li><span class="btnname">Men talabaman</span> ni bosing.</li>
+<li>Ism va familiya Google'dan özi tuşadi — tekşiring. <b>Kurs</b> va <b>guruh raqamini</b> tanlang.</li>
+<li><b>Öqituvçi kodi</b> maydoniga öqituvçi doskaga yozgan 6 ta belgini kiriting (masalan, K7M2QP).</li>
+<li><span class="btnname">Jurnalga ulaniş</span> ni bosing. Panel ustida «Öqituvçi jurnali: … · kod …» yozuvi çiqsa — tayyor.</li>
+</ol>
+<p class="warn2">⚠️ «Kod topilmadi» çiqsa: kodni qayta tekşiring (O harfi va 0 raqami, böşliq). Öqituvçi «Yangi kod» bosgan bölsa, eski kod işlamaydi — yangisini sörang.</p>
+<p class="tip">👤 <b>Mehmon sifatida davom etiş</b> — Google'siz laboratoriyani bajariş mumkin, lekin natija jurnalga yozilmaydi va sertifikatda «tasdiqlanmagan» degan yozuv turadi.</p>
+</div>
+<div class="shots">
+<figure class="shot"><a href="img/10-lab-kirish-oynasi.webp"><img src="img/10-lab-kirish-oynasi.webp" alt="Kim sifatida kirmoqçisiz oynasi" width="1280" height="800" loading="lazy"></a><figcaption>«Kim sifatida kirmoqçisiz?» — Google bilan kiriş yoki mehmon.</figcaption></figure>
+<figure class="shot"><a href="img/11-lab-rol.webp"><img src="img/11-lab-rol.webp" alt="Men öqituvçiman yoki Men talabaman" width="1280" height="800" loading="lazy"></a><figcaption>Hisob tanlangaç: talaba «Men talabaman» ni bosadi.</figcaption></figure>
+<figure class="shot"><a href="img/12-lab-talaba-forma.webp"><img src="img/12-lab-talaba-forma.webp" alt="Talaba ma'lumoti formasi" width="1280" height="800" loading="lazy"></a><figcaption>Ism, familiya, kurs, guruh va öqituvçi kodi.</figcaption></figure>
+<figure class="shot"><a href="img/13-lab-ulandi.webp"><img src="img/13-lab-ulandi.webp" alt="Jurnalga ulangandan keyin" width="1280" height="800" loading="lazy"></a><figcaption>Ulandi: yuqorida öqituvçi jurnali va kod körinadi.</figcaption></figure>
+</div>
+<figure class="vid" id="v2" hidden><div class="yt"></div><figcaption><b>▶ 2-video. Talaba: röyxatdan ötiş va jurnalga ulaniş</b></figcaption></figure>
+</section>
+
+<section id="lab">
+<h2>Laboratoriya işini bajariş <span class="who t">talaba</span></h2>
+<p>Har bir laboratoriya işi 8 bosqiçdan iborat. Yuqoridagi qatorda bosqiçlar körinadi: joriysi <b style="color:#1e40af">kök</b>, tugagani <b style="color:#16a34a">yaşil</b>. Keyingi bosqiç oldingisi tugagaç oçiladi. Hamma narsa avtomatik baholanadi.</p>
+<div class="box">
+<ol class="steps">
+<li><b>Röyxat.</b> Röyxatdan laboratoriya işini tanlang (1–14).</li>
+<li><b>Kiriş nazorati.</b> 5 ta savolga javob belgilab, <span class="btnname">Tekşiriş</span> ni bosing. ✔ töğri, ✘ xato darhol körinadi.</li>
+<li><b>Nazariya.</b> Yuqorida sizning <b>variantingiz</b> (har bir talabada boşqa sonlar). Nazariyani öqing va <span class="btnname">Keyingi</span>.</li>
+<li><b>Qurilma.</b> Avval <span class="btnname">⏻ Manba</span> bilan manbani <b>öçiring</b>. Har bir savolga töğri ulanişni tanlang va <span class="btnname">Tekşiriş</span>. Söng manbani yoqing. Har bir xato ulaniş ballni kamaytiradi.</li>
+<li><b>Ölçaş.</b> Seriyani tanlang, regulyatorni suring va <span class="btnname">Nuqtani yoziş</span> bilan jadvalga qöşing yoki <span class="btnname">Avto-ölçaş</span> ni bosing. Barça seriyalar ölçangaç <span class="btnname">Keyingi</span> çiqadi.</li>
+<li><b>Hisoblaş.</b> Har bir topşiriq ostida qiymat qaysi ölçaşdan olinişi va formula yozilgan. «📈 grafigi va jadvali» va «🔬 Ölçaşga ötiş» tugmalari yordam beradi. ±5 % xatolikka ruxsat, har topşiriqqa 3 ta uriniş.</li>
+<li><b>Xulosa.</b> Avval yakuniy test (5 savol), söng xulosa (kamida 60 belgi) va «Mustaqil qaror» (kamida 40 belgi). <span class="btnname">Saqlaş</span>.</li>
+<li><b>Hisobot.</b> 100 ballik natija va 5 ballik baho. <span class="btnname">📄 PDF hisobot yuklab oliş</span>. Baho 3 va undan yuqori bölsa — <span class="btnname">🎓 Sertifikat</span>.</li>
+</ol>
+<p class="tip">📊 Baho: 90 % va yuqori — 5, 70–89 % — 4, 60–69 % — 3, 60 % dan past — 2 (sertifikat berilmaydi). Batafsil mezon sahifadagi «Baholaş mezoni (5–2)» bölimida.</p>
+<p class="tip">🖱️ 3D stolni siçqonça bilan aylantiriş, ğildirak bilan yaqinlaştiriş, öng tugma bilan suriş mumkin. Sensorli doskada — barmoq bilan.</p>
+</div>
+<div class="shots">
+<figure class="shot"><a href="img/21-lab-kiris-testi.webp"><img src="img/21-lab-kiris-testi.webp" alt="Kiriş testi" width="1280" height="800" loading="lazy"></a><figcaption>2-bosqiç: kiriş testi.</figcaption></figure>
+<figure class="shot"><a href="img/23-lab-qurilma.webp"><img src="img/23-lab-qurilma.webp" alt="Qurilma bosqiçi" width="1280" height="800" loading="lazy"></a><figcaption>4-bosqiç: sxemani yiğiş (manba öçiq holda).</figcaption></figure>
+<figure class="shot"><a href="img/25-lab-olchash-grafik.webp"><img src="img/25-lab-olchash-grafik.webp" alt="Ölçaş va grafik" width="1280" height="800" loading="lazy"></a><figcaption>5-bosqiç: ölçaş — grafik va jadval özi çiziladi.</figcaption></figure>
+<figure class="shot"><a href="img/26-lab-hisoblash.webp"><img src="img/26-lab-hisoblash.webp" alt="Hisoblaş bosqiçi" width="1280" height="800" loading="lazy"></a><figcaption>6-bosqiç: hisoblaş — ölçaş natijalari şu yerda.</figcaption></figure>
+<figure class="shot"><a href="img/27-lab-xulosa.webp"><img src="img/27-lab-xulosa.webp" alt="Xulosa yoziş" width="1280" height="800" loading="lazy"></a><figcaption>7-bosqiç: yakuniy test, xulosa va mustaqil qaror.</figcaption></figure>
+<figure class="shot"><a href="img/28-lab-hisobot.webp"><img src="img/28-lab-hisobot.webp" alt="Hisobot va baho" width="1280" height="800" loading="lazy"></a><figcaption>8-bosqiç: hisobot, baho va mezon böyiça izoh.</figcaption></figure>
+</div>
+<figure class="vid" id="v3" hidden><div class="yt"></div><figcaption><b>▶ 3-video. Laboratoriya işi, 1-qism: tanlaş, kiriş testi, nazariya, qurilma, ölçaş</b></figcaption></figure>
+<figure class="vid" id="v3b" hidden><div class="yt"></div><figcaption><b>▶ 4-video. Laboratoriya işi, 2-qism: hisoblaş, yakuniy test, xulosa, hisobot</b></figcaption></figure>
+</section>
+
+<section id="nazorat">
+<h2>Nazorat va mustaqil ta'lim (MT) <span class="who t">talaba</span></h2>
+<p>Nazorat va MT topşiriqlari <b>ilovada</b> turadi: Windows/Android ilovasida yoki brauzerdagi <a href="../ilova/">veb-versiyada</a>. Natijalar öqituvçining Google jurnaliga yoziladi.</p>
+<div class="box">
+<ol class="steps">
+<li>Ilovani oçing (boş sahifa → <span class="btnname">Yuklab oliş</span> → <span class="btnname">Veb-versiyani oçiş</span>), tilni tanlang va <span class="btnname">Boşlaş</span> ni bosing.</li>
+<li>Menyuda <span class="btnname">Nazorat oliş</span> ni tanlang.</li>
+<li>Laboratoriyada kirmagan bölsangiz: <span class="btnname">Google bilan kiriş / röyxatdan ötiş</span> → hisobingiz → <span class="btnname">Men talabaman</span>. Ism, familiya, kurs, guruh, öqituvçi kodi va <b>avatarka</b> (reytingning top-3 taligiga kirsangiz körinadi). <span class="btnname">Jurnalga ulaniş</span>.</li>
+<li>«Nazorat turlari»: <b>I. Joriy</b> (20 ball: laboratoriya baholari + MT-1, MT-2, MT-3), <b>II. Oraliq</b> (30 ball: yozma iş, tezkor sörov, MT-4, MT-5, MT-6), <b>III. Yakuniy</b> (50 ball: yozma imtihon).</li>
+<li>MT topşiriğini oçiş uçun <span class="btnname">Yoziş</span> ni bosing. Avval <b>Nazariya</b> ni öqing, söng: 1) tuşunça testi, 2) variantli masalalar, 3) mustaqil fikrlaş (har biri kamida 40 söz). Hammasi avtomatik baholanadi.</li>
+<li>Oraliq va yakuniy yozma işlar öqituvçi belgilagan vaqtda oçiladi: 24 soat içida topşirasiz, iş uçun 80 daqiqa beriladi.</li>
+<li><span class="btnname">🏆 Baholarim va reyting</span> — barça baholaringiz, öqituvçi izohi va guruhdagi top-3.</li>
+</ol>
+<p class="warn2">⚠️ Har bir nazorat işi va topşiriq uçun <b>3 ta uriniş</b>. 3-urinişdan keyin jönatiş qulflanadi. Oynani yopsangiz, javoblaringiz şu qurilmada saqlanib qoladi.</p>
+</div>
+<div class="shots">
+<figure class="shot"><a href="img/41-ilova-menyu.webp"><img src="img/41-ilova-menyu.webp" alt="Ilova menyusi" width="1280" height="800" loading="lazy"></a><figcaption>Ilova menyusi: «Nazorat oliş» öng tomonda.</figcaption></figure>
+<figure class="shot"><a href="img/44-nazorat-forma.webp"><img src="img/44-nazorat-forma.webp" alt="Talaba ma'lumoti va avatarka" width="1280" height="800" loading="lazy"></a><figcaption>Talaba ma'lumoti, öqituvçi kodi va avatarka.</figcaption></figure>
+<figure class="shot"><a href="img/46-nazorat-joriy.webp"><img src="img/46-nazorat-joriy.webp" alt="Joriy nazorat va MT topşiriqlari" width="1280" height="800" loading="lazy"></a><figcaption>Joriy nazorat: laboratoriya va MT-1…MT-3.</figcaption></figure>
+<figure class="shot"><a href="img/47-mt-oyna.webp"><img src="img/47-mt-oyna.webp" alt="MT topşiriği oynasi" width="1280" height="800" loading="lazy"></a><figcaption>MT oynasi: yöriqnoma, nazariya va uç bosqiç.</figcaption></figure>
+<figure class="shot"><a href="img/49-mt-test.webp"><img src="img/49-mt-test.webp" alt="MT tuşunça testi" width="1280" height="800" loading="lazy"></a><figcaption>Tuşunça testi: har bir talabaga boşqa variant.</figcaption></figure>
+<figure class="shot"><a href="img/51-baholarim.webp"><img src="img/51-baholarim.webp" alt="Baholarim va reyting" width="1280" height="800" loading="lazy"></a><figcaption>«Baholarim va reyting»: top-3 va nazorat ballari.</figcaption></figure>
+</div>
+<figure class="vid" id="v5" hidden><div class="yt"></div><figcaption><b>▶ 5-video. Nazorat va mustaqil ta'lim</b></figcaption></figure>
+</section>
+
+<section id="oqituvchi">
+<h2>Jurnal oçiş va kod oliş <span class="who o">öqituvçi</span></h2>
+<p>Jurnal sizning Google Drive ingizdagi Google jadvalida turadi. Uni bir marta sozlaysiz, söng talabalarga 6 belgili kod berasiz. Sozlaşning har bir qadami öqituvçi panelidagi <b>«Yöriqnoma»</b> bölimida rasmli tuşuntirilgan.</p>
+<div class="box">
+<ol class="steps">
+<li><a href="../laboratoriya/">Virtual laboratoriya</a>ga kiring (parol: <kbd>1234</kbd>).</li>
+<li><span class="btnname">Sign in with Google</span> → öz Gmail ingiz → <span class="btnname">Men öqituvçiman</span>. Öqituvçi paneli oçiladi (parol söralmaydi).</li>
+<li><b>Birinçi marta:</b> Jurnal kartasidagi <span class="btnname">Jadval nusxasini oliş</span> → Google'da <span class="btnname">Nusxa oliş</span>. Nusxada <b>Kengaytmalar → Apps Script</b> → <b>Joylaştiriş → Yangi joylaştiriş → Veb-ilova</b> (Bajariş: <b>Men</b>, Kirişi: <b>Hamma</b>). «Tasdiqlanmagan ilova» oynasida: <b>Kengaytirilgan → … ga ötiş → Ruxsat beriş</b>.</li>
+<li>Çiqqan <b>…/exec</b> manzilini nusxalang, paneldagi maydonga qöying va <span class="btnname">Kodni oliş</span> ni bosing.</li>
+<li>6 belgili kod çiqadi. <span class="btnname">Kodni nusxalaş</span> va uni doskaga yozing. /exec manzilini talabalarga bermang.</li>
+</ol>
+<p class="tip">📱 Boşqa kompyuter yoki telefonda şu Gmail bilan kirib «Men öqituvçiman» ni bossangiz, jurnal özi oçiladi — kod qayta söralmaydi.</p>
+<p class="warn2">⚠️ <span class="btnname">Yangi kod</span> eski kodni bekor qiladi. Jadvaldagi yozuvlar qoladi, lekin talabalarga yangi kodni berişingiz kerak.</p>
+</div>
+<div class="shots">
+<figure class="shot"><a href="img/30-oqituvchi-panel.webp"><img src="img/30-oqituvchi-panel.webp" alt="Öqituvçi paneli, jurnal kodi" width="1280" height="800" loading="lazy"></a><figcaption>Öqituvçi paneli: Jurnal bölimida 6 belgili kod.</figcaption></figure>
+<figure class="shot"><a href="img/31-oqituvchi-yoriqnoma.webp"><img src="img/31-oqituvchi-yoriqnoma.webp" alt="Yöriqnoma bölimi" width="1280" height="800" loading="lazy"></a><figcaption>«Yöriqnoma»: jurnalni sozlaşning 10 qadami.</figcaption></figure>
+</div>
+<figure class="vid" id="v4" hidden><div class="yt"></div><figcaption><b>▶ 6-video. Öqituvçi: jurnal, kod va baholar</b></figcaption></figure>
+</section>
+
+<section id="natijalar">
+<h2>Natijalar, sertifikat va eksport <span class="who o">öqituvçi</span></h2>
+<div class="box">
+<ul>
+<li><b>Jurnal</b> — kod, <span class="btnname">Jadvaldan yangilaş</span>, guruh tanlaş va jadval: har bir talaba, 14 ta iş, örtaça baho.</li>
+<li><b>Talabalar</b> — har bir talabaning işi, bali va bahosi. <span class="btnname">Batafsil</span> orqali bahoni özgartiriş va izoh yoziş mumkin.</li>
+<li><b>Tahlil</b> va <b>Reyting</b> — guruh böyiça natijalar va eng yaxşilar.</li>
+<li><b>Sertifikat</b> — talaba sertifikatining raqamini yoki QR havolasini kiriting va <span class="btnname">Tekşiriş</span>. Jurnalda bor raqamgina tasdiqlangan hisoblanadi.</li>
+<li><b>Eksport</b> — <span class="btnname">Jurnalni PDF</span>, <span class="btnname">CSV (anonim)</span>, <span class="btnname">JSON: töliq</span> (zaxira nusxa) va <span class="btnname">JSON import</span>.</li>
+<li><b>Sozlama</b> — til, eski parol va boşqa sozlamalar.</li>
+</ul>
+</div>
+<div class="shots">
+<figure class="shot"><a href="img/33-oqituvchi-talabalar.webp"><img src="img/33-oqituvchi-talabalar.webp" alt="Talabalar bölimi" width="1280" height="800" loading="lazy"></a><figcaption>«Talabalar»: holat, ball va oxirgi yangilaniş.</figcaption></figure>
+<figure class="shot"><a href="img/35-oqituvchi-sertifikat.webp"><img src="img/35-oqituvchi-sertifikat.webp" alt="Sertifikatni tekşiriş" width="1280" height="800" loading="lazy"></a><figcaption>«Sertifikat»: raqam yoki QR havola böyiça tekşiruv.</figcaption></figure>
+<figure class="shot"><a href="img/36-oqituvchi-eksport.webp"><img src="img/36-oqituvchi-eksport.webp" alt="Jurnal jadvali va eksport tugmalari" width="1280" height="800" loading="lazy"></a><figcaption>Jurnal jadvali va eksport tugmalari.</figcaption></figure>
+</div>
+</section>
+
+<section id="onazorat">
+<h2>Nazorat muddati va baholar jurnali <span class="who o">öqituvçi</span></h2>
+<div class="box">
+<ol class="steps">
+<li>Ilovada <span class="btnname">Nazorat oliş</span> → <span class="btnname">Google bilan kiriş</span> → <span class="btnname">Men öqituvçiman</span>.</li>
+<li>Laboratoriyada jurnal oçgan bölsangiz, <span class="btnname">Kodim bor — şu Google hisobiga boğlaş</span> orqali şu kodni ulaysiz. Yangi bölsa — <span class="btnname">Kodni oliş</span>.</li>
+<li><b>Nazorat muddatini belgilaş:</b> oraliq va yakuniy nazorat uçun oçiliş sanasi va vaqtini tanlang, <span class="btnname">Belgilaş</span>. Talabalar şu vaqtdan boşlab 24 soat içida topşiradi.</li>
+<li><span class="btnname">Baholar jurnali</span> — joriy ball, testlar, laboratoriya va MT. Avtomatik bahoni özgartirsangiz, sababini yozasiz.</li>
+<li><span class="btnname">Laboratoriya jurnali va reyting</span> — laboratoriya natijalari va top-3.</li>
+</ol>
+</div>
+<div class="shots">
+<figure class="shot"><a href="img/61-app-kod.webp"><img src="img/61-app-kod.webp" alt="Ilovada öqituvçi paneli va integratsiya kodi" width="1280" height="800" loading="lazy"></a><figcaption>Ilovada öqituvçi paneli: integratsiya kodi.</figcaption></figure>
+<figure class="shot"><a href="img/62-app-muddat.webp"><img src="img/62-app-muddat.webp" alt="Nazorat muddatini belgilaş" width="1280" height="800" loading="lazy"></a><figcaption>Oraliq va yakuniy nazorat muddati.</figcaption></figure>
+<figure class="shot"><a href="img/63-app-baholar-jurnali.webp"><img src="img/63-app-baholar-jurnali.webp" alt="Baholar jurnali" width="1280" height="800" loading="lazy"></a><figcaption>«Baholar jurnali»: qidiruv, kurs va guruh böyiça saralaş.</figcaption></figure>
+</div>
+<figure class="vid" id="v6" hidden><div class="yt"></div><figcaption><b>▶ 7-video. Öqituvçi: nazorat va baholar jurnali</b></figcaption></figure>
+</section>
+
+<section id="yuklab">
+<h2>Ilovani yuklab oliş <span class="who h">hamma uçun</span></h2>
+<div class="box">
+<ul>
+<li><b>Android</b> (telefon, planşet): boş sahifa → <span class="btnname">Yuklab oliş (.apk)</span>. Örnatişda sozlamalarda «Noma'lum manbalardan örnatiş»ga ruxsat bering.</li>
+<li><b>Windows</b> (kompyuter, sensorli doska): <span class="btnname">Yuklab oliş (.exe)</span>. «Windows protected your PC» oynasi çiqsa: <b>More info → Run anyway</b>.</li>
+<li><b>iPhone va boşqa qurilmalar:</b> <span class="btnname">Veb-versiyani oçiş</span> — örnatmasdan brauzerda işlaydi. Safari'da <b>Ulaşiş → Boş ekranga qöşiş</b> bilan ilova kabi belgi qöyiş mumkin.</li>
+<li>Yangi versiya çiqsa, ilovaning özi xabar beradi.</li>
+</ul>
+</div>
+<div class="shots">
+<figure class="shot"><a href="img/06-yuklab-olish.webp"><img src="img/06-yuklab-olish.webp" alt="Yuklab oliş bölimi" width="1280" height="800" loading="lazy"></a><figcaption>Boş sahifadagi «Yuklab oliş» bölimi.</figcaption></figure>
+</div>
+</section>
+
+<section id="videolar" data-video-ui hidden>
+<h2>Video darslar</h2>
+<p>7 ta video, har biri 1,5–3 daqiqa: ekranda özbekça izoh yozuvlari va ovozli tuşuntiriş. Videoni bosing — u tegişli bölimda oçiladi.</p>
+<div class="vlist">
+<a href="#v1" data-v="v1" hidden><img alt="" width="480" height="360" loading="lazy"><span>1. Saytda harakatlaniş</span></a>
+<a href="#v2" data-v="v2" hidden><img alt="" width="480" height="360" loading="lazy"><span>2. Talaba: röyxatdan ötiş</span></a>
+<a href="#v3" data-v="v3" hidden><img alt="" width="480" height="360" loading="lazy"><span>3. Laboratoriya işi: 1-qism</span></a>
+<a href="#v3b" data-v="v3b" hidden><img alt="" width="480" height="360" loading="lazy"><span>4. Laboratoriya işi: 2-qism</span></a>
+<a href="#v5" data-v="v5" hidden><img alt="" width="480" height="360" loading="lazy"><span>5. Nazorat va MT</span></a>
+<a href="#v4" data-v="v4" hidden><img alt="" width="480" height="360" loading="lazy"><span>6. Öqituvçi: jurnal va kod</span></a>
+<a href="#v6" data-v="v6" hidden><img alt="" width="480" height="360" loading="lazy"><span>7. Öqituvçi: nazorat</span></a>
+</div>
+<p class="note">Videolarda sinov hisobi işlatilgan; haqiqiy saytda siz öz Google hisobingizni tanlaysiz.</p>
+</section>
+
+<section id="savollar" class="faq">
+<h2>Köp beriladigan savollar</h2>
+<details><summary>Ma'ruzalarni öqiş uçun röyxatdan ötiş kerakmi?</summary><div><p>Yöq. Ma'ruzalar, glossariy va adabiyotlar hamma uçun oçiq. Google faqat natija va baho öqituvçi jurnaliga tuşişi uçun kerak.</p></div></details>
+<details><summary>Laboratoriya paroli qanday?</summary><div><p>Parolni öqituvçingiz aytadi (standart parol — <kbd>1234</kbd>).</p></div></details>
+<details><summary>«Kod topilmadi» deb çiqyapti. Nima qilay?</summary><div><p>6 ta belgini qayta tekşiring: böşliq qolmasin, O harfi bilan 0 raqamini adaştirmang. Öqituvçi yangi kod olgan bölsa, eski kod işlamaydi — yangisini sörang.</p></div></details>
+<details><summary>Google tugmasi çiqmayapti yoki oyna oçilmayapti.</summary><div><p>Internetni tekşiring va sahifani yangilang. Brauzer qalqib çiquvçi oynalarni (pop-up) bloklagan bölsa, ruxsat bering. Vaqtinçalik «Mehmon sifatida davom etiş» bilan işlaş mumkin, lekin natija jurnalga yozilmaydi.</p></div></details>
+<details><summary>Mehmon bölib bajargan işim jurnalga tuşadimi?</summary><div><p>Yöq. Mehmon natijasi faqat şu brauzerda qoladi, sertifikatda esa «Mehmon rejimida olingan — tasdiqlanmagan» degan yozuv turadi. Jurnalga tuşişi uçun Google bilan kiring va öqituvçi kodini kiriting.</p></div></details>
+<details><summary>Internet uzilib qolsa, işim yöqoladimi?</summary><div><p>Yöq. Laboratoriya işi şu brauzerda saqlanadi. Internet qaytganida natija öqituvçi jurnaliga qayta yuboriladi.</p></div></details>
+<details><summary>Baho qanday qöyiladi?</summary><div><p>Laboratoriya 100 ballik natijadan avtomatik baholanadi: 90 % va yuqori — 5, 70–89 % — 4, 60–69 % — 3, 60 % dan past — 2. MT va oraliq yozma iş ham avtomatik baholanadi; öqituvçi kerak bölsa bahoni sababini yozib özgartiradi.</p></div></details>
+<details><summary>Sertifikat berilmadi. Nega?</summary><div><p>Sertifikat baho 3 va undan yuqori bölganda, barça bosqiçlar (yakuniy test va xulosa) tugagaç beriladi. 2 bahoda sertifikat berilmaydi.</p></div></details>
+<details><summary>Telefonda işlaydimi?</summary><div><p>Ha. Android uçun ilova (.apk) bor, iPhone uçun esa veb-versiya brauzerda işlaydi. Laboratoriyaning 3D stoli katta ekranda (kompyuter, planşet, sensorli doska) qulayroq.</p></div></details>
+<details><summary>Öqituvçi: jurnal boşqa kompyuterda oçiladimi?</summary><div><p>Ha. Jurnal Google jadvalingizda turadi. Şu Gmail bilan kirib «Men öqituvçiman» ni bossangiz, jurnal özi oçiladi — telefon va kompyuterda bir xil.</p></div></details>
+<details><summary>Savolim qolsa kimga murojaat qilaman?</summary><div><p>Avval öqituvçingizga murojaat qiling. Sayt böyiça taklif va xatolar haqida — Fizika kafedrasi, TerDPI.</p></div></details>
+</section>
+
+</main></div>
+
+<a class="totop" href="#" aria-label="Yuqoriga">↑</a>
+<dialog id="zoom"><img alt=""><button type="button" aria-label="Yopiş">✕</button></dialog>
+<footer><div class="wrap"><b>© 2026 Oromiddinov S.B. Barça huquqlar himoyalangan. DGU 68679</b><br>© 2026 Oromiddinov Sardorbek Botiroviç · Termiz davlat pedagogika instituti, Fizika kafedrasi<br><a href="../">Boş sahifa</a> · <a href="../maruza/">Ma'ruzalar</a> · <a href="../laboratoriya/">Virtual laboratoriya</a> · <a href="../#yuklab">Yuklab oliş</a></div></footer>
+<script>
+/* YouTube video identifikatorlari: havoladagi v= dan keyingi 11 belgi (masalan https://youtu.be/AbCdEfGhIjK → "AbCdEfGhIjK").
+   Böş qolsa, video joyi va «Videolar» bölimi körinmaydi. */
+window.QVIDEO = { v1: "", v2: "", v3: "", v3b: "", v5: "", v4: "", v6: "" };
+</script>
+<script>
+(function(){
+  // Rasmni kattalaştiriş
+  var dz=document.getElementById("zoom");
+  document.querySelectorAll(".shot a").forEach(function(a){a.addEventListener("click",function(e){
+    if(!window.HTMLDialogElement||!dz.showModal)return;e.preventDefault();var im=a.querySelector("img");
+    dz.querySelector("img").src=a.href;dz.querySelector("img").alt=im?im.alt:"";dz.showModal();});});
+  dz.addEventListener("click",function(){dz.close();});
+  // YouTube videolari: bosilganda yuklanadi (sahifa tez oçiladi)
+  var Q=window.QVIDEO||{},any=false;
+  Object.keys(Q).forEach(function(k){var id=String(Q[k]||"").trim();if(!/^[A-Za-z0-9_-]{11}$/.test(id))return;any=true;
+    var thumb="https://i.ytimg.com/vi/"+id+"/hqdefault.jpg";
+    var f=document.getElementById(k);if(f){f.hidden=false;var y=f.querySelector(".yt");y.style.backgroundImage="url("+thumb+")";
+      y.innerHTML='<button type="button" aria-label="Videoni ijro etiş">▶</button>';
+      y.addEventListener("click",function(){y.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0" title="Video qöllanma" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';},{once:true});}
+    var a=document.querySelector('.vlist a[data-v="'+k+'"]');if(a){a.hidden=false;a.querySelector("img").src=thumb;}});
+  if(any)document.querySelectorAll("[data-video-ui]").forEach(function(e){e.hidden=false;});
+  // Mundarijada joriy bölim
+  var links={};document.querySelectorAll(".toc > ol a").forEach(function(a){links[a.getAttribute("href").slice(1)]=a;});
+  if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){Object.keys(links).forEach(function(k){links[k].classList.remove("on");});var l=links[en.target.id];if(l)l.classList.add("on");}});},{rootMargin:"-30% 0px -60% 0px"});
+    document.querySelectorAll("main.doc section[id]").forEach(function(s){io.observe(s);});}
+  // Mobil mundarija: bosilganda yopiladi
+  document.querySelectorAll(".toc details a").forEach(function(a){a.addEventListener("click",function(){a.closest("details").open=false;});});
+  var tt=document.querySelector(".totop");window.addEventListener("scroll",function(){tt.classList.toggle("on",scrollY>900);},{passive:true});
+})();
+</script>
+<script src="../assets/counter.js"></script>
+</body></html>
