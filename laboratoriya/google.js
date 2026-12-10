@@ -8,6 +8,8 @@
   const KEY = "elektronika_google_v1";
   const MOCK_KEY = "elektronika_drive_mock_v1";
   const MOCK = /(?:\?|&)googleMock=1(?:&|$)/.test(location.search);
+  /* Sinov: eski jurnal skriptini (mehmonlarni qabul qilmaydigan) taqlid qilish. */
+  const MOCK_LEGACY = MOCK && /(?:\?|&)guestLegacy=1(?:&|$)/.test(location.search);
   const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -19,6 +21,7 @@
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
   let state = load();
   let picking = false;
+  let guestForm = false;
 
   function loadMock() {
     try { return JSON.parse(localStorage.getItem(MOCK_KEY) || "null") || { registry: {}, sheets: {} }; }
@@ -142,8 +145,34 @@
     },
     async gradeOf(url, token, code, lab) {
       return jsonp(url, { action: "get", code: code, lab: lab, idToken: token });
+    },
+    async version(url) {
+      return jsonp(url, { action: "version" });
+    },
+    async guest(url, body) {
+      await postPlain(url, body);
+      const ack = await jsonp(url, { action: "gget", code: body.code, gid: body.gid, lab: body.lab && body.lab.id });
+      if (!ack || !ack.ok || !ack.found) {
+        const err = new Error("Jurnal tasdiqlanmadi");
+        err.code = (ack && ack.error) || "ack";
+        throw err;
+      }
+      return ack;
+    },
+    async gdrop(url, token, gid) {
+      const r = await jsonp(url, { action: "gdrop", idToken: token, gid: gid });
+      return r || { ok: false, error: "gdrop" };
+    },
+    async gmove(url, token, gid, sub) {
+      const r = await jsonp(url, { action: "gmove", idToken: token, gid: gid, sub: sub });
+      return r || { ok: false, error: "gmove" };
     }
   };
+  function mockTeacherSheet(m, token) {
+    const info = jwtPayload(token);
+    const code = Object.keys(m.sheets).find(c => m.sheets[c].email === info.email);
+    return code ? m.sheets[code] : null;
+  }
   const mock = {
     async lookup(code) {
       const m = loadMock();
@@ -232,8 +261,10 @@
         const row = m.registry[c];
         return row && (row.url === url || String(url).indexOf(c) >= 0) && (row.email === info.email || row.sub === info.sub);
       }) || Object.keys(m.sheets).find(c => m.sheets[c].email === info.email);
-      if (!code || !m.sheets[code]) return { ok: true, rows: [], marks: true, notes: {} };
-      return { ok: true, rows: Object.values(m.sheets[code].rows || {}), marks: true, notes: m.sheets[code].notes || {} };
+      if (!code || !m.sheets[code]) return MOCK_LEGACY ? { ok: true, rows: [], marks: true, notes: {} } : { ok: true, rows: [], marks: true, notes: {}, guests: [] };
+      const pack = { ok: true, rows: Object.values(m.sheets[code].rows || {}), marks: true, notes: m.sheets[code].notes || {} };
+      if (!MOCK_LEGACY) pack.guests = Object.values(m.sheets[code].guests || {});
+      return pack;
     },
     async mark(url, token, sub, lab, gradeOverride) {
       const info = jwtPayload(token);
@@ -275,6 +306,56 @@
       const row = sh.rows[info.sub + "|" + lab];
       if (!row || !row.lab) return { ok: true, found: false };
       return { ok: true, found: true, score: row.lab.score, gradeOverride: row.lab.gradeOverride == null ? null : row.lab.gradeOverride };
+    },
+    async version(url) {
+      return MOCK_LEGACY ? { ok: true, v: 2 } : { ok: true, v: 2, guest: 1 };
+    },
+    async guest(url, body) {
+      if (MOCK_LEGACY) { const err = new Error("action"); err.code = "action"; throw err; }
+      const m = loadMock();
+      const sh = m.sheets[String(body.code || "").toUpperCase()];
+      if (!sh) { const err = new Error("code"); err.code = "code"; throw err; }
+      const lab = JSON.parse(JSON.stringify(body.lab || {}));
+      delete lab.gradeOverride;
+      delete lab.fromGuest;
+      lab.guest = true;
+      sh.guests = sh.guests || {};
+      sh.guests[body.gid + "|" + lab.id] = { gid: body.gid, ism: body.ism, familiya: body.familiya, kurs: body.kurs, guruh: body.guruh, updated: new Date().toISOString(), lab: lab };
+      saveMock(m);
+      return { ok: true, found: true };
+    },
+    async gdrop(url, token, gid) {
+      const m = loadMock();
+      const sh = mockTeacherSheet(m, token);
+      if (!sh) return { ok: false, error: "teacher" };
+      let n = 0;
+      Object.keys(sh.guests || {}).forEach(k => { if (k.indexOf(gid + "|") === 0) { delete sh.guests[k]; n++; } });
+      saveMock(m);
+      return { ok: true, deleted: n };
+    },
+    async gmove(url, token, gid, sub) {
+      const m = loadMock();
+      const sh = mockTeacherSheet(m, token);
+      if (!sh) return { ok: false, error: "teacher" };
+      const own = Object.values(sh.rows || {}).filter(r => r.sub === sub);
+      if (!own.length) return { ok: false, error: "student" };
+      const who = own[0];
+      const moved = [], skipped = [];
+      Object.keys(sh.guests || {}).forEach(k => {
+        const g = sh.guests[k];
+        if (g.gid !== gid) return;
+        const labId = Number(g.lab.id);
+        if (sh.rows[sub + "|" + labId]) { skipped.push(labId); return; }
+        const lab = JSON.parse(JSON.stringify(g.lab));
+        delete lab.guest;
+        delete lab.gradeOverride;
+        lab.fromGuest = { gid: gid, name: ((g.ism || "") + " " + (g.familiya || "")).trim(), at: new Date().toISOString() };
+        sh.rows[sub + "|" + labId] = { sub: sub, email: who.email, ism: who.ism, familiya: who.familiya, kurs: who.kurs, guruh: who.guruh, lab: lab, updated: new Date().toISOString() };
+        delete sh.guests[k];
+        moved.push(labId);
+      });
+      saveMock(m);
+      return { ok: true, moved: moved, skipped: skipped };
     }
   };
   const api = () => MOCK ? mock : net;
@@ -311,7 +392,7 @@
     el.innerHTML = `
       <div class="gcard" id="gGate">
         <h2>Kim sifatida kirmoqçisiz?</h2>
-        <p>Google hisobi natijani öqituvçi jurnaliga yuboradi. Mehmon laboratoriyani bajara oladi, lekin jurnalga yozilmaydi.</p>
+        <p>Google hisobi natijani öqituvçi jurnaliga yuboradi. Mehmon ham öqituvçi kodini yozsa, natijasi jurnalning alohida «Mehmonlar» bölimiga tuşadi (tasdiqlanmagan).</p>
         <div id="gGoogleSlot"></div>
         <p id="gGateMsg"></p>
         <div class="grow"><button type="button" class="sec" id="gGuest">Mehmon sifatida davom etiş</button></div>
@@ -337,13 +418,28 @@
         <p id="gFormMsg"></p>
         <div class="grow"><button type="button" id="gJoin">Jurnalga ulaniş</button><button type="button" class="sec" id="gBack">Orqaga</button></div>
       </div>
+      <div class="gcard" id="gGuestForm" hidden>
+        <h2>Mehmon sifatida kiriş</h2>
+        <p>Öqituvçi kodini yozsangiz, natijangiz öqituvçi jurnalining alohida «Mehmonlar» bölimiga tuşadi. Google hisobi yöqligi uçun u «tasdiqlanmagan» deb belgilanadi. Kod yozmasangiz, natija hech qayerga yuborilmaydi.</p>
+        <label for="gGIsm">Ism</label><input id="gGIsm" autocomplete="given-name" maxlength="60">
+        <label for="gGFam">Familiya</label><input id="gGFam" autocomplete="family-name" maxlength="60">
+        <label for="gGKurs">Kurs</label>
+        <select id="gGKurs">${[1, 2, 3, 4].map(n => `<option value="${n}">${n}-kurs</option>`).join("")}</select>
+        <label for="gGGuruh">Guruh raqami</label>
+        <select id="gGGuruh">${Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">${i + 1}-guruh</option>`).join("")}</select>
+        <label for="gGCode">Öqituvçi kodi (ixtiyoriy)</label><input id="gGCode" maxlength="80" autocapitalize="characters" placeholder="Masalan K7M2QP">
+        <p id="gGuestMsg"></p>
+        <div class="grow"><button type="button" id="gGuestGo">Davom etiş</button><button type="button" class="sec" id="gGuestBack">Orqaga</button></div>
+      </div>
       <div class="gcard" id="gAccount" hidden>
         <h2>Hisob</h2>
         <p id="gAccText"></p>
         <div class="grow"><button type="button" class="sec" id="gSignOut">Çiqiş</button><button type="button" id="gCloseAcc">Yopiş</button></div>
       </div>`;
     document.body.appendChild(el);
-    document.getElementById("gGuest").onclick = () => { state.mode = "guest"; state.student = null; save(state); paint(); };
+    document.getElementById("gGuest").onclick = () => { guestForm = true; paint(); };
+    document.getElementById("gGuestGo").onclick = () => joinGuest();
+    document.getElementById("gGuestBack").onclick = () => { guestForm = false; paint(); };
     document.getElementById("gAsTeacher").onclick = async () => {
       state.mode = "teacher";
       state.student = null;
@@ -371,13 +467,22 @@
     const role = document.getElementById("gRole");
     const form = document.getElementById("gForm");
     const acc = document.getElementById("gAccount");
-    gate.hidden = role.hidden = form.hidden = acc.hidden = true;
+    const gform = document.getElementById("gGuestForm");
+    gate.hidden = role.hidden = form.hidden = acc.hidden = gform.hidden = true;
     if (picking && state.mode) {
       acc.hidden = false; root.hidden = false;
       document.getElementById("gAccText").textContent = noteText() || "Hisob tanlanmagan";
       return;
     }
-    if (!state.mode && !state.account) { gate.hidden = false; root.hidden = false; mountGoogleButton(); }
+    if (!state.mode && !state.account && guestForm) {
+      gform.hidden = false; root.hidden = false;
+      const last = state.lastGuest || {};
+      const set = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; };
+      set("gGIsm", last.ism); set("gGFam", last.familiya); set("gGCode", last.code);
+      if (last.kurs) document.getElementById("gGKurs").value = last.kurs;
+      if (last.guruh) document.getElementById("gGGuruh").value = last.guruh;
+    }
+    else if (!state.mode && !state.account) { gate.hidden = false; root.hidden = false; mountGoogleButton(); }
     else if (state.account && !state.mode) { role.hidden = false; root.hidden = false; document.getElementById("gWho").textContent = (state.account.name || "") + " · " + state.account.email; }
     else if (state.mode === "student" && !state.student) {
       form.hidden = false; root.hidden = false;
@@ -393,10 +498,21 @@
   }
 
   function noteText() {
-    if (state.mode === "guest") return "Mehmon. Natija jurnalga yozilmaydi.";
+    if (state.mode === "guest") return guestNote();
     if (state.mode === "student" && state.student) return "Öqituvçi jurnali: " + (state.student.teacherName || state.student.code) + " · kod " + state.student.code;
     if (state.mode === "teacher" && state.account) return "Öqituvçi · " + state.account.email + (state.teacher && state.teacher.code ? " · kod " + state.teacher.code : "");
     return "";
+  }
+
+  function guestNote() {
+    const g = state.guest;
+    if (!g || !g.code) return "Mehmon. Natija jurnalga yozilmaydi.";
+    const who = "Mehmon · " + (g.teacherName ? g.teacherName + " · " : "") + "kod " + g.code + ". ";
+    if (g.legacy) return who + "Öqituvçi jurnali mehmonlarni hali qabul qilmaydi (skript yangilanmagan). Natija hozirça yuborilmaydi.";
+    let tail = "Natija öqituvçi jurnalining «Mehmonlar» bölimiga yoziladi (tasdiqlanmagan).";
+    if (g.sync && g.sync.ok) tail += " Oxirgi yuboriş: " + new Date(g.sync.at).toLocaleTimeString().slice(0, 5) + ".";
+    else if (g.sync && !g.sync.ok) tail += g.sync.err === "code" ? " Kod endi işlamaydi — öqituvçidan yangi kod oling." : " Yuborilmadi. Keyingi saqlaşda qayta urinadi.";
+    return who + tail;
   }
 
   function chip() {
@@ -526,8 +642,9 @@
     paint();
   }
   function signOut() {
-    state = { mode: null, account: null, student: null, teacher: null, keptTeacher: state.teacher && state.account ? { email: state.account.email, teacher: state.teacher } : (state.keptTeacher || null) };
+    state = { mode: null, account: null, student: null, teacher: null, keptTeacher: state.teacher && state.account ? { email: state.account.email, teacher: state.teacher } : (state.keptTeacher || null), lastGuest: state.lastGuest || null };
     picking = false;
+    guestForm = false;
     save(state);
     paint();
   }
@@ -550,6 +667,87 @@
       paint();
       if (window.ELAB && window.ELAB.render) window.ELAB.render();
     } catch (e) { msg.textContent = e.message || "Kod qabul qilinmadi"; }
+  }
+
+  function makeGid() {
+    const b = new Uint8Array(11);
+    crypto.getRandomValues(b);
+    let s = "G";
+    for (const n of b) s += ALPHA[n % ALPHA.length];
+    return s;
+  }
+  async function joinGuest() {
+    const msg = document.getElementById("gGuestMsg");
+    const ism = document.getElementById("gGIsm").value.trim();
+    const familiya = document.getElementById("gGFam").value.trim();
+    const kurs = document.getElementById("gGKurs").value;
+    const guruh = document.getElementById("gGGuruh").value;
+    const code = document.getElementById("gGCode").value.trim().toUpperCase();
+    const enter = guest => {
+      state.mode = "guest";
+      state.student = null;
+      state.guest = guest;
+      if (guest && guest.code) state.lastGuest = { ism: guest.ism, familiya: guest.familiya, kurs: guest.kurs, guruh: guest.guruh, code: guest.code, gid: guest.gid };
+      guestForm = false;
+      guestLast = {};
+      save(state);
+      paint();
+      if (window.ELAB && window.ELAB.render) window.ELAB.render();
+    };
+    if (!code) { enter(ism || familiya ? { ism: ism, familiya: familiya, kurs: kurs, guruh: guruh } : null); return; }
+    if (!ism || !familiya) { msg.textContent = "Jurnalga yozilişi uçun ism va familiyani yozing."; return; }
+    if (!/^[A-Z0-9]{6}$/.test(code)) { msg.textContent = "Kod 6 ta harf yoki raqam."; return; }
+    msg.textContent = "Tekshirilmoqda…";
+    try {
+      const found = await api().lookup(code);
+      let legacy = false;
+      try { const v = await api().version(found.url); legacy = !(v && v.ok && v.guest); } catch (e) { legacy = false; }
+      const last = state.lastGuest;
+      const same = last && last.gid && last.code === code && nid(last.ism + last.familiya) === nid(ism + familiya);
+      enter({ ism: ism, familiya: familiya, kurs: kurs, guruh: guruh, code: code, endpoint: found.url, teacherName: found.teacherName || found.teacherEmail || "", gid: same ? last.gid : makeGid(), legacy: legacy });
+    } catch (e) { msg.textContent = e.message || "Kod qabul qilinmadi"; }
+  }
+  function guestReady() {
+    return state.mode === "guest" && state.guest && state.guest.code && state.guest.endpoint && state.guest.gid;
+  }
+  let guestLast = {};
+  let guestRecheck = false;
+  async function pushGuest() {
+    if (!guestReady()) return { skipped: true };
+    const EL = window.ELAB;
+    const S = EL && EL.S;
+    if (!S || !S.labId || !window.TEACH || !window.TEACH.TJ) return { skipped: true };
+    const L = EL.LABS.find(x => x.id === S.labId);
+    const ld = S.labs && S.labs[S.labId];
+    if (!L || !L.ready || !ld) return { skipped: true };
+    const g = state.guest;
+    if (g.legacy) {
+      if (guestRecheck) return { legacy: true };
+      guestRecheck = true;
+      try { const v = await api().version(g.endpoint); if (!(v && v.ok && v.guest)) return { legacy: true }; } catch (e) { return { legacy: true }; }
+      g.legacy = false;
+    }
+    const lab = window.TEACH.TJ.labSnap(L, ld);
+    const sig = JSON.stringify(Object.assign({}, lab, { updated: 0 }));
+    if (guestLast[lab.id] === sig) return { same: true };
+    try {
+      await api().guest(g.endpoint, { action: "guest", code: g.code, gid: g.gid, ism: g.ism, familiya: g.familiya, kurs: g.kurs, guruh: g.guruh, lab: lab });
+      guestLast[lab.id] = sig;
+      g.sync = { at: Date.now(), lab: lab.id, ok: true };
+    } catch (e) {
+      if (e && e.code === "action") g.legacy = true;
+      g.sync = { at: Date.now(), lab: lab.id, ok: false, err: (e && e.code) || "net" };
+    }
+    save(state);
+    const note = document.getElementById("gNote");
+    if (note) note.textContent = noteText();
+    return g.sync;
+  }
+  let guestTimer = null;
+  function queueGuest() {
+    if (!guestReady()) return;
+    clearTimeout(guestTimer);
+    guestTimer = setTimeout(() => { pushGuest().catch(e => console.warn(e)); }, 900);
   }
 
   async function createCode(url) {
@@ -696,6 +894,25 @@
       const id = nid(sub);
       if (j.students[id]) j.students[id].note = notes[sub];
     });
+    if (pack && !Array.isArray(pack)) {
+      if (Array.isArray(pack.guests)) {
+        const guests = {};
+        pack.guests.forEach(row => {
+          if (!row || !row.gid || !row.lab || !row.lab.id) return;
+          const g = guests[row.gid] || { gid: row.gid, labs: {}, last: 0 };
+          g.name = ((row.ism || "") + " " + (row.familiya || "")).trim();
+          g.group = (row.kurs ? row.kurs + "-kurs, " : "") + (row.guruh ? row.guruh + "-guruh" : "");
+          g.labs[row.lab.id] = row.lab;
+          const t = Date.parse(row.updated || "") || row.lab.updated || 0;
+          if (t > g.last) g.last = t;
+          guests[row.gid] = g;
+        });
+        j.guests = guests;
+        j.guestCaps = true;
+      } else {
+        j.guestCaps = false;
+      }
+    }
     TJ.save(j);
     state.journalMarks = marks;
     save(state);
@@ -724,6 +941,20 @@
     if (!state.account || state.mode !== "student" || !state.student) return null;
     try { return await api().gradeOf(state.student.endpoint, state.account.token, state.student.code, labId); }
     catch (e) { return null; }
+  }
+  async function dropGuest(gid) {
+    if (!state.account || !state.teacher) return { skipped: true };
+    const res = await api().gdrop(state.teacher.endpoint, state.account.token, gid);
+    if (legacyScript(res)) return { legacy: true };
+    if (res && res.ok) { try { await refreshDrive(); } catch (e) { } }
+    return res;
+  }
+  async function moveGuest(gid, sub) {
+    if (!state.account || !state.teacher) return { skipped: true };
+    const res = await api().gmove(state.teacher.endpoint, state.account.token, gid, sub);
+    if (legacyScript(res)) return { legacy: true };
+    if (res && res.ok) { try { await refreshDrive(); } catch (e) { } }
+    return res;
   }
   async function dropStudent(sub) {
     if (!state.account || !state.teacher) return { skipped: true };
@@ -842,6 +1073,14 @@
     }
     const note = document.getElementById("gNote");
     if (note) note.textContent = noteText();
+    if (state.mode === "guest" && state.guest && state.guest.ism) {
+      const g = state.guest;
+      const gn = document.getElementById("rn"), gg = document.getElementById("rg"), gi = document.getElementById("ri");
+      if (gn && !gn.value) gn.value = (g.ism + " " + (g.familiya || "")).trim();
+      if (gg && !gg.value && g.kurs) gg.value = g.kurs + "-kurs, " + g.guruh + "-guruh";
+      if (gi && !gi.value && g.gid) gi.value = g.gid;
+      return;
+    }
     if (state.mode !== "student" || !state.student || !state.account) return;
     const rn = document.getElementById("rn"), rg = document.getElementById("rg"), ri = document.getElementById("ri");
     if (rn && !rn.value) rn.value = (state.student.ism + " " + state.student.familiya).trim();
@@ -853,7 +1092,7 @@
     css();
     const prev = window.ELAB_onSave;
     window.ELAB_onSave = function () {
-      if (!allowJournal()) return;
+      if (!allowJournal()) { queueGuest(); return; }
       if (prev) prev();
       queuePush();
     };
@@ -867,6 +1106,7 @@
     }
     window.ELAB_AUTH = {
       allowJournal, signInMock, signOut, createCode, pushNow, refreshDrive, joinStudent, ensureTeacher, linkExisting, saveMark, saveNote, dropStudent, gradeOf,
+      joinGuest, pushGuest, dropGuest, moveGuest,
       openGate() { state.mode = null; picking = false; save(state); paint(); },
       get state() { return state; }, mock: MOCK
     };

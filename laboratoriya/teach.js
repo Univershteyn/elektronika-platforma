@@ -22,7 +22,7 @@
   const UI = {
     uz: {
       teachBtn: "Öqituvçi", teacher_panel: "Öqituvçi paneli", journal: "Öqituvçi jurnali",
-      tab_journal: "Jurnal", tab_cert: "Sertifikat", tab_guide: "Yöriqnoma", tab_list: "Talabalar", tab_an: "Tahlil", tab_lb: "Reyting", tab_set: "Sozlama",
+      tab_journal: "Jurnal", tab_cert: "Sertifikat", tab_guide: "Yöriqnoma", tab_list: "Talabalar", tab_guests: "Mehmonlar", tab_an: "Tahlil", tab_lb: "Reyting", tab_set: "Sozlama",
       cert_need: "Raqamni yozing.",
       cert_pulling: "Jurnal yangilanmoqda…",
       cert_info: "Raqamni, tasdiqlaş kodini yoki sertifikatdagi havolani (QR) yozing. Röyxatdan ötgan talaba sertifikati Google jurnalida, şu hisobga boğlangan holda saqlanadi. Mehmon sertifikati jurnalga tuşmaydi.",
@@ -94,7 +94,7 @@
     },
     ru: {
       teachBtn: "Преподаватель", teacher_panel: "Панель преподавателя", journal: "Журнал преподавателя",
-      tab_journal: "Журнал", tab_cert: "Сертификат", tab_guide: "Yöriqnoma", tab_list: "Студенты", tab_an: "Аналитика", tab_lb: "Рейтинг", tab_set: "Настройки",
+      tab_journal: "Журнал", tab_cert: "Сертификат", tab_guide: "Yöriqnoma", tab_list: "Студенты", tab_guests: "Гости", tab_an: "Аналитика", tab_lb: "Рейтинг", tab_set: "Настройки",
       guide_lang: "Qadamlar özbek tilida — saytdagi tugmalar bilan bir xil.",
       tp_pw: "Пароль преподавателя", tp_login: "Войти", tp_badpw: "Неверный пароль.",
       tp_about: "Если вы вошли как преподаватель через Google, пароль не нужен. Пароль — только для старого журнала без Google.",
@@ -138,7 +138,7 @@
     },
     en: {
       teachBtn: "Teacher", teacher_panel: "Teacher panel", journal: "Teacher journal",
-      tab_journal: "Journal", tab_cert: "Certificate", tab_guide: "Yöriqnoma", tab_list: "Students", tab_an: "Analytics", tab_lb: "Ranking", tab_set: "Settings",
+      tab_journal: "Journal", tab_cert: "Certificate", tab_guide: "Yöriqnoma", tab_list: "Students", tab_guests: "Guests", tab_an: "Analytics", tab_lb: "Ranking", tab_set: "Settings",
       guide_lang: "The steps are in Uzbek, matching the buttons on this site.",
       tp_pw: "Teacher password", tp_login: "Sign in", tp_badpw: "Wrong password.",
       tp_about: "A Google teacher sign-in opens this panel without a password. The password is only a fallback when Google is not used.",
@@ -699,13 +699,15 @@
         setTimeout(() => { const i = document.getElementById("tPw"); if (i) i.focus(); }, 40);
         return;
       }
-      const tabs = [["journal", "tab_journal"], ["cert", "tab_cert"], ["guide", "tab_guide"], ["list", "tab_list"], ["an", "tab_an"], ["lb", "tab_lb"], ["set", "tab_set"]];
-      b.innerHTML = `<div class="ttabs" role="tablist">${tabs.map(([k, n]) => `<button type="button" role="tab" data-tt="${k}" class="${this.tab === k ? "on" : ""}">${esc(tr(n))}</button>`).join("")}</div><div id="tPane"></div>`;
-      b.querySelectorAll("[data-tt]").forEach(x => x.onclick = () => { this.tab = x.dataset.tt; this.sel = null; this.render(); });
+      const tabs = [["journal", "tab_journal"], ["cert", "tab_cert"], ["guide", "tab_guide"], ["list", "tab_list"], ["guests", "tab_guests"], ["an", "tab_an"], ["lb", "tab_lb"], ["set", "tab_set"]];
+      const nGuest = Object.keys(this.store().guests || {}).length;
+      b.innerHTML = `<div class="ttabs" role="tablist">${tabs.map(([k, n]) => `<button type="button" role="tab" data-tt="${k}" class="${this.tab === k ? "on" : ""}">${esc(tr(n))}${k === "guests" && nGuest ? ` (${nGuest})` : ""}</button>`).join("")}</div><div id="tPane"></div>`;
+      b.querySelectorAll("[data-tt]").forEach(x => x.onclick = () => { this.tab = x.dataset.tt; this.sel = null; this.gsel = null; this.gmsg = ""; this.render(); });
       if (this.tab === "journal") this.paneJournal();
       else if (this.tab === "cert") this.paneCert();
       else if (this.tab === "guide") this.paneGuide();
       else if (this.tab === "list") this.paneList();
+      else if (this.tab === "guests") this.paneGuests();
       else if (this.tab === "an") this.paneAn();
       else if (this.tab === "lb") this.paneLb();
       else this.paneSet();
@@ -827,7 +829,7 @@
           for (let i = 1; i <= 14; i++) {
             const lab = r.labs && r.labs[i];
             const pt = shownPoint(lab);
-            if (lab && lab.done && pt != null) { sum += pt; n++; cells.push(`<td class="jcell done" title="${esc(pointWord(pt) + (lab.gradeOverride ? " · öqituvçi" : "") + (lab.score != null ? " · ball " + lab.score : ""))}">${pt}</td>`); }
+            if (lab && lab.done && pt != null) { sum += pt; n++; cells.push(`<td class="jcell done" title="${esc(pointWord(pt) + (lab.gradeOverride ? " · öqituvçi" : "") + (lab.fromGuest ? " · mehmondan öthazilgan" : "") + (lab.score != null ? " · ball " + lab.score : ""))}">${pt}${lab.fromGuest ? "<sup>M</sup>" : ""}</td>`); }
             else if (lab) cells.push(`<td class="jcell prog" title="${esc(stepName(lab.step))}">${lab.step}</td>`);
             else cells.push(`<td class="jcell">—</td>`);
           }
@@ -861,7 +863,7 @@
           const items = (lab.baho && lab.baho.items) || lab.criteria || [];
           const checks = items.map(it => `<li class="${it.met ? "baho-ok" : "baho-no"}">${it.met ? "✔" : "✘"} ${esc(it.name)} — ${esc(it.detail || "")}</li>`).join("");
           const ov = lab.gradeOverride || "";
-          return `<div class="card"><b>${id}. ${esc(title)}</b><br>${lab.done ? `<span class="tag ok">${esc(tr("tp_done"))}</span>` : `<span class="tag info">${esc(stepName(lab.step))}</span>`} ${pt != null ? `<b>${pt} — ${esc(pointWord(pt))}${lab.score != null ? " · " + lab.score + "%" : ""}</b>` : ""}${lab.gradeOverride ? ` <span class="tag warn">öqituvçi</span>` : ""}${pt === 2 ? ` <span class="tag err">sertifikat yöq</span>` : ""}<br><small>${esc(tr("tp_tests"))}: ${lab.preOk == null ? "—" : lab.preOk + "/" + lab.preN} · ${lab.postOk == null ? "—" : lab.postOk + "/" + lab.postN}</small>${text ? `<p>${esc(text.t)}</p>` : ""}${checks ? `<ul class="baho-list">${checks}</ul>` : ""}<label>Baho <select data-ov="${esc(String(id))}"><option value="" ${ov === "" ? "selected" : ""}>Avtomatik${lab.gradeAuto ? " (" + lab.gradeAuto + ")" : ""}</option>${[5, 4, 3, 2].map(n => `<option value="${n}" ${String(ov) === String(n) ? "selected" : ""}>${n} ${esc(pointWord(n))}</option>`).join("")}</select></label>${calc ? `<table class="tt" style="margin-top:6px"><tr><th>${esc(tr("h_formula"))}</th><th>${esc(tr("tp_score"))}</th><th></th><th></th></tr>${calc}</table>` : ""}</div>`;
+          return `<div class="card"><b>${id}. ${esc(title)}</b><br>${lab.done ? `<span class="tag ok">${esc(tr("tp_done"))}</span>` : `<span class="tag info">${esc(stepName(lab.step))}</span>`} ${pt != null ? `<b>${pt} — ${esc(pointWord(pt))}${lab.score != null ? " · " + lab.score + "%" : ""}</b>` : ""}${lab.gradeOverride ? ` <span class="tag warn">öqituvçi</span>` : ""}${lab.fromGuest ? ` <span class="tag warn" title="${esc("Mehmon: " + (lab.fromGuest.name || "") + (lab.fromGuest.at ? " · " + String(lab.fromGuest.at).slice(0, 10) : ""))}">mehmondan öthazilgan</span>` : ""}${pt === 2 ? ` <span class="tag err">sertifikat yöq</span>` : ""}<br><small>${esc(tr("tp_tests"))}: ${lab.preOk == null ? "—" : lab.preOk + "/" + lab.preN} · ${lab.postOk == null ? "—" : lab.postOk + "/" + lab.postN}</small>${text ? `<p>${esc(text.t)}</p>` : ""}${checks ? `<ul class="baho-list">${checks}</ul>` : ""}<label>Baho <select data-ov="${esc(String(id))}"><option value="" ${ov === "" ? "selected" : ""}>Avtomatik${lab.gradeAuto ? " (" + lab.gradeAuto + ")" : ""}</option>${[5, 4, 3, 2].map(n => `<option value="${n}" ${String(ov) === String(n) ? "selected" : ""}>${n} ${esc(pointWord(n))}</option>`).join("")}</select></label>${calc ? `<table class="tt" style="margin-top:6px"><tr><th>${esc(tr("h_formula"))}</th><th>${esc(tr("tp_score"))}</th><th></th><th></th></tr>${calc}</table>` : ""}</div>`;
         }).join("");
         pane.innerHTML = `<button type="button" class="sec" id="tBack">${esc(tr("tp_back"))}</button>
           <h3 style="margin:10px 0 4px">${esc(r.name)}</h3><p style="color:#94a3b8">${esc(r.group)} · ID ${esc(r.id)} · AI: ${r.ai || 0}</p>
@@ -924,6 +926,106 @@
         }).join("") : `<tr><td colspan="6" style="color:#94a3b8;padding:18px">${esc(tr("tp_empty"))}</td></tr>`}
       </tbody></table></div>`;
       pane.querySelectorAll("[data-open]").forEach(x => x.onclick = () => { this.sel = x.dataset.open; this.render(); });
+    },
+    paneGuests() {
+      const pane = document.getElementById("tPane");
+      if (!pane) return;
+      const j = this.store();
+      const guests = j.guests || {};
+      const intro = `<div class="tmsg info">Mehmonlar — Google bilan kirmay, öqituvçi kodini yozib laboratoriya bajarganlar. Ism-familiyani özi yozgan, şuning uçun natija <b>tasdiqlanmagan</b>. Bu yerdagi baholar asosiy jurnal, reyting, tahlil va sertifikat röyxatiga qöşilmaydi. Mehmon aslida jurnalingizdagi talaba bölsa, uni şu talabaga biriktiring.</div>`;
+      if (!this.google) {
+        pane.innerHTML = intro + `<p class="tmsg warn">Mehmonlar jurnali Google jadvalida saqlanadi. Uni körish uçun Google bilan kiring va «Men öqituvçiman» ni tanlang.</p>`;
+        return;
+      }
+      const legacy = j.guestCaps === false ? `<p class="tmsg warn">Jurnal skriptingiz mehmonlarni hali qabul qilmaydi. Öz jadval nusxangizdagi Apps Script kodini yangi nusxa bilan almaştiring va «Yangi versiya» qilib joylang (Yöriqnoma bölimiga qarang).</p>` : "";
+      const msg = this.gmsg ? `<p class="tmsg ${this.gmsgTone || "info"}">${esc(this.gmsg)}</p>` : "";
+      if (this.gsel) {
+        const g = guests[this.gsel];
+        if (!g) { this.gsel = null; this.paneGuests(); return; }
+        const labs = Object.keys(g.labs || {}).sort((a, b) => a - b).map(id => {
+          const lab = g.labs[id];
+          const title = lab.title && (lab.title[lang()] || lab.title.uz) || "";
+          const pt = shownPoint(lab);
+          const items = (lab.baho && lab.baho.items) || lab.criteria || [];
+          const checks = items.map(it => `<li class="${it.met ? "baho-ok" : "baho-no"}">${it.met ? "✔" : "✘"} ${esc(it.name)} — ${esc(it.detail || "")}</li>`).join("");
+          return `<div class="card"><b>${esc(id)}. ${esc(title)}</b><br>${lab.done ? `<span class="tag ok">${esc(tr("tp_done"))}</span>` : `<span class="tag info">${esc(stepName(lab.step))}</span>`} <span class="tag warn">tasdiqlanmagan</span> ${lab.done && pt != null ? `<b>${pt} — ${esc(pointWord(pt))}${lab.score != null ? " · " + esc(lab.score) + "%" : ""}</b>` : ""}<br><small>${esc(tr("tp_tests"))}: ${lab.preOk == null ? "—" : esc(lab.preOk + "/" + lab.preN)} · ${lab.postOk == null ? "—" : esc(lab.postOk + "/" + lab.postN)}</small>${checks ? `<ul class="baho-list">${checks}</ul>` : ""}</div>`;
+        }).join("");
+        const studs = Object.values(j.students || {}).filter(s => s.google).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+        const pick = studs.length
+          ? `<label for="gMoveTo">Jurnaldagi talaba</label><div class="tgrid"><select id="gMoveTo" style="flex:1 1 220px;min-width:0"><option value="">— tanlang —</option>${studs.map(s => `<option value="${esc(s.id)}">${esc(s.name || s.email || s.id)}${s.group ? " · " + esc(s.group) : ""}</option>`).join("")}</select><button type="button" id="gMoveGo">Talabaga biriktiriş</button></div><p style="color:#94a3b8;font-size:12.5px">Natijalar talabaning qatoriga «mehmondan öthazilgan» belgisi bilan öthadi. Talabada allaqaçon bor laboratoriya ustiga yozilmaydi — u mehmonlarda qoladi.</p>`
+          : `<p class="tmsg warn">Jurnalda hali Google talaba yöq. Talaba Google bilan kirib, kamida bitta laboratoriya oçgandan keyin mehmonni unga biriktiriş mumkin.</p>`;
+        pane.innerHTML = `${msg}<button type="button" class="sec" id="gBack2">${esc(tr("tp_back"))}</button>
+          <h3 style="margin:10px 0 4px">${esc(g.name || "Mehmon")} <span class="tag warn">tasdiqlanmagan</span></h3><p style="color:#94a3b8">${esc(g.group || "")} · ${esc(g.gid)} · ${dt(g.last)}</p>
+          ${labs || `<p class="tmsg warn">${esc(tr("tp_empty"))}</p>`}
+          <h4 style="margin:14px 0 6px">Asosiy jurnalga öthaziş</h4>${pick}
+          <div class="grow"><button type="button" class="sec" id="gDrop">Mehmonni öçiriş</button></div>`;
+        document.getElementById("gBack2").onclick = () => { this.gsel = null; this.gmsg = ""; this.render(); };
+        const say = (text, tone) => { this.gmsg = text; this.gmsgTone = tone; };
+        const go = document.getElementById("gMoveGo");
+        if (go) go.onclick = async () => {
+          const sub = document.getElementById("gMoveTo").value;
+          const st = studs.find(s => s.id === sub);
+          if (!st) { say("Avval talabani tanlang.", "warn"); this.paneGuests(); return; }
+          if (!confirm("«" + (g.name || "Mehmon") + "» natijalari «" + (st.name || st.email) + "» qatoriga öthazilsinmi? Bu natijalar talabaning bahosi, reytingi va sertifikatiga qöşiladi.")) return;
+          go.disabled = true;
+          const res = window.ELAB_AUTH && window.ELAB_AUTH.moveGuest ? await window.ELAB_AUTH.moveGuest(g.gid, sub).catch(e => ({ ok: false, error: e && e.message })) : { ok: false };
+          if (res && res.legacy) say("Jurnal skriptingiz bu amalni bilmaydi. Apps Script kodini yangilab, «Yangi versiya» qilib joylang.", "warn");
+          else if (res && res.ok) {
+            const moved = res.moved || [], skipped = res.skipped || [];
+            say((moved.length ? moved.length + " ta laboratoriya öthazildi (№ " + moved.join(", ") + ")." : "Hech narsa öthazilmadi.") + (skipped.length ? " Öthazilmadi: № " + skipped.join(", ") + " — talabada allaqaçon bor." : ""), moved.length ? "ok" : "warn");
+            if (!skipped.length) this.gsel = null;
+          } else say("Öthazilmadi: " + ((res && res.error) || "xato") + ". Qayta urinib köring.", "err");
+          this.render();
+        };
+        document.getElementById("gDrop").onclick = async () => {
+          if (!confirm("«" + (g.name || "Mehmon") + "» va uning barça natijalari Google jadvalidan öçirilsinmi?")) return;
+          const res = window.ELAB_AUTH && window.ELAB_AUTH.dropGuest ? await window.ELAB_AUTH.dropGuest(g.gid).catch(e => ({ ok: false, error: e && e.message })) : { ok: false };
+          if (res && res.legacy) say("Jurnal skriptingiz bu amalni bilmaydi. Apps Script kodini yangilab, «Yangi versiya» qilib joylang.", "warn");
+          else if (res && res.ok) { say("Mehmon öçirildi.", "ok"); this.gsel = null; }
+          else say("Öçirilmadi: " + ((res && res.error) || "xato"), "err");
+          this.render();
+        };
+        return;
+      }
+      const list = Object.values(guests).sort((a, b) => String(a.group).localeCompare(String(b.group)) || String(a.name).localeCompare(String(b.name)));
+      pane.innerHTML = `${intro}${legacy}${msg}
+        <div class="tgrid"><button type="button" class="sec" id="gPull2">Jadvaldan yangilaş</button><button type="button" class="sec" id="gCsv" ${list.length ? "" : "disabled"}>CSV (mehmonlar)</button></div>
+        <div class="tscroll"><table class="tt"><thead><tr><th>Mehmon</th><th>${esc(tr("tp_group"))}</th>${Array.from({ length: 14 }, (_, i) => `<th>${i + 1}</th>`).join("")}<th>${esc(tr("tp_avg"))}</th><th></th></tr></thead><tbody>
+        ${list.length ? list.map(g => {
+          let sum = 0, n = 0;
+          const cells = [];
+          for (let i = 1; i <= 14; i++) {
+            const lab = g.labs && g.labs[i];
+            const pt = shownPoint(lab);
+            if (lab && lab.done && pt != null) { sum += pt; n++; cells.push(`<td class="jcell done" title="${esc(pointWord(pt) + " · tasdiqlanmagan" + (lab.score != null ? " · ball " + lab.score : ""))}">${pt}</td>`); }
+            else if (lab) cells.push(`<td class="jcell prog" title="${esc(stepName(lab.step))}">${esc(lab.step)}</td>`);
+            else cells.push(`<td class="jcell">—</td>`);
+          }
+          return `<tr><td><b>${esc(g.name || "Mehmon")}</b><br><span class="tag warn">tasdiqlanmagan</span></td><td>${esc(g.group || "")}</td>${cells.join("")}<td class="jcell">${n ? Math.round(sum / n) : "—"}</td><td><button type="button" class="sec" data-gopen="${esc(g.gid)}">${esc(tr("tp_open"))}</button></td></tr>`;
+        }).join("") : `<tr><td colspan="18" style="color:#94a3b8;padding:18px">Hali mehmon yöq. Mehmon «Mehmon sifatida davom etiş» da ism va kodingizni yozsa, şu yerda çiqadi.</td></tr>`}
+        </tbody></table></div>`;
+      pane.querySelectorAll("[data-gopen]").forEach(x => x.onclick = () => { this.gsel = x.dataset.gopen; this.gmsg = ""; this.render(); });
+      document.getElementById("gPull2").onclick = async () => {
+        this.gmsg = "Yangilanmoqda…"; this.gmsgTone = "info"; this.paneGuests();
+        try { await window.ELAB_AUTH.refreshDrive(); this.gmsg = ""; }
+        catch (e) { this.gmsg = (e && e.message) || "Jadval yangilanmadi"; this.gmsgTone = "err"; }
+        this.render();
+      };
+      const csv = document.getElementById("gCsv");
+      if (csv) csv.onclick = () => this.guestCsv(list);
+    },
+    guestCsv(list) {
+      const H = ["holat", "ism", "guruh", "lab", "done", "step", "score", "baho", "pre", "post", "updated"];
+      const lines = [H.join(";")];
+      list.forEach(g => {
+        Object.keys(g.labs || {}).sort((a, b) => a - b).forEach(id => {
+          const lab = g.labs[id];
+          const pt = shownPoint(lab);
+          const row = ["tasdiqlanmagan", g.name || "", g.group || "", id, lab.done ? 1 : 0, lab.step || "", lab.score != null ? lab.score : "", lab.done && pt != null ? pt : "", lab.preOk != null ? lab.preOk : "", lab.postOk != null ? lab.postOk : "", lab.updated ? new Date(lab.updated).toISOString().slice(0, 16).replace("T", " ") : ""];
+          lines.push(row.map(v => { const s = String(v).replace(/;/g, ","); return /["\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(";"));
+        });
+      });
+      this.download("elektronika_mehmonlar_" + new Date().toISOString().slice(0, 10) + ".csv", "\uFEFF" + lines.join("\n"), "text/csv");
     },
     paneAn() {
       const rows = Object.values(this.store().students);
@@ -1040,7 +1142,8 @@
           <li>Ism, familiya, kurs (1–4) va guruh raqami (1–30). Kod maydoniga sizning 6 belgingiz.</li>
           <li><span class="ybtn">Jurnalga ulaniş</span>. Notöğri kodda «Kod topilmadi» çiqadi.</li>
           <li>Laboratoriya: kiriş testi, ölçov, hisob, xulosa va baho şu jadvalning <span class="ybtn">Jurnal</span> varağiga tuşadi.</li>
-          <li><span class="ybtn">Mehmon sifatida davom etiş</span> laboratoriyani oçadi, lekin jurnalga yozmaydi.</li>
+          <li><span class="ybtn">Mehmon sifatida davom etiş</span> laboratoriyani Google'siz oçadi. Mehmon ism va öqituvçi kodini yozsa, natija jadvalning alohida <span class="ybtn">Mehmonlar</span> varağiga tuşadi (tasdiqlanmagan). Kod yozmasa, hech qayerga yozilmaydi.</li>
+          <li>Paneldagi <span class="ybtn">Mehmonlar</span> bölimida mehmonlar alohida körinadi. Ular asosiy jurnal, reyting va sertifikatlarga qöşilmaydi. Mehmon aslida jurnalingizdagi talaba bölsa, <span class="ybtn">Batafsil</span> → <span class="ybtn">Talabaga biriktiriş</span>.</li>
         </ol>
 
         <h3 id="yCert">Sertifikatni tekşiriş</h3>
@@ -1089,7 +1192,7 @@
         <p><span class="ybtn">origin_mismatch.</span> Sayt manzili Cloud Console dagi röyxatda yöq yoki oxirida qöşimça yöl bor. Töğri yozuv: https://elektronika-tdpi.uz — buni ega tuzatadi.</p>
         <p><span class="ybtn">Kod topilmadi.</span> Kod xato, böşliq bor, yoki siz <span class="ybtn">Yangi kod</span> bosgansiz. Doskadagi kodni yangisi bilan almaştiring.</p>
         <p><span class="ybtn">Manzil …/exec bölişi kerak.</span> Maydonga jadval havolasi, /dev yoki böşliq tuşgan. Veb-ilova oynasidagi manzilni qayta nusxalang.</p>
-        <p><span class="ybtn">Talaba işladi, panel böş.</span> Panel jadvaldan öqiydi. Talaba Google bilan şu kodga ulangan bölişi kerak. Mehmon yozuvi jadvalga tuşmaydi.</p>
+        <p><span class="ybtn">Talaba işladi, panel böş.</span> Panel jadvaldan öqiydi. Talaba Google bilan şu kodga ulangan bölişi kerak. Mehmon yozuvi <span class="ybtn">Jurnal</span>ga emas, <span class="ybtn">Mehmonlar</span> bölimiga tuşadi.</p>
         <p><span class="ybtn">Jurnal tasdiqlanmadi</span> yoki yangilaş xato. Execute as <span class="ybtn">Me</span> emas, yoki kiriş <span class="ybtn">Anyone</span> emas. <span class="ybtn">Joylaştirişlarni boşqariş</span> → qalamça → şu ikki sozlama → <span class="ybtn">Joylaştiriş</span>. Söng saytda kodni qayta oling.</p>
         <p><span class="ybtn">Xavfsizlikka qaytiş</span> bosilgan. Ruxsat bekor bölgan. Joylaştirişni qaytaring va 5-qadam: Kengaytirilgan → ga ötiş (xavfli) → Ruxsat beriş.</p>
         <p><span class="ybtn">Sahifa topilmadi</span> (404). Kiriş «Faqat men» qolgan yoki joylaştiriş öçirilgan. Yangi joylaştiriş qiling, manzilni qayta qöying.</p>

@@ -114,7 +114,7 @@ dialog#zoom img{max-width:98vw;max-height:94vh;display:block;border-radius:8px}d
 <tr><th>Bölim</th><th>Nima bor</th><th>Kiriş kerakmi?</th></tr>
 <tr><td><a href="../">Boş sahifa</a></td><td>Menyu, bölimlar, muallif, yuklab oliş, statistika</td><td>Yöq</td></tr>
 <tr><td><a href="../maruza/">Ma'ruzalar</a></td><td>12 mavzu: çapda matn, öngda simulyatsiya. Atamani bosing — modeli oçiladi</td><td>Yöq</td></tr>
-<tr><td><a href="../laboratoriya/">Virtual laboratoriya</a></td><td>14 ta 3D laboratoriya işi, avtomatik baho, PDF hisobot va sertifikat. Öqituvçi paneli şu yerda</td><td>Parol (öqituvçidan) + Google. Mehmon ham bajara oladi, lekin baho jurnalga tuşmaydi</td></tr>
+<tr><td><a href="../laboratoriya/">Virtual laboratoriya</a></td><td>14 ta 3D laboratoriya işi, avtomatik baho, PDF hisobot va sertifikat. Öqituvçi paneli şu yerda</td><td>Parol (öqituvçidan) + Google. Mehmon ham bajara oladi: öqituvçi kodini yozsa, natija jurnalning alohida «Mehmonlar» bölimiga tuşadi (tasdiqlanmagan)</td></tr>
 <tr><td><a href="../ilova/">Ilova (veb-versiya)</a></td><td>Ma'ruza, laboratoriya, mustaqil ta'lim, glossariy, adabiyotlar, nazorat oliş</td><td>Nazorat va MT uçun Google</td></tr>
 <tr><td><a href="../#yuklab">Yuklab oliş</a></td><td>Android (.apk), Windows (.exe) va iPhone uçun veb-versiya</td><td>Yöq</td></tr>
 </table></div>
@@ -154,7 +154,7 @@ dialog#zoom img{max-width:98vw;max-height:94vh;display:block;border-radius:8px}d
 <li><span class="btnname">Jurnalga ulaniş</span> ni bosing. Panel ustida «Öqituvçi jurnali: … · kod …» yozuvi çiqsa — tayyor.</li>
 </ol>
 <p class="warn2">⚠️ «Kod topilmadi» çiqsa: kodni qayta tekşiring (O harfi va 0 raqami, böşliq). Öqituvçi «Yangi kod» bosgan bölsa, eski kod işlamaydi — yangisini sörang.</p>
-<p class="tip">👤 <b>Mehmon sifatida davom etiş</b> — Google'siz laboratoriyani bajariş mumkin, lekin natija jurnalga yozilmaydi va sertifikatda «tasdiqlanmagan» degan yozuv turadi.</p>
+<p class="tip">👤 <b>Mehmon sifatida davom etiş</b> — Google'siz laboratoriyani bajariş mumkin. Ism, familiya, guruh va öqituvçi kodini yozsangiz, natija öqituvçi jurnalining alohida «Mehmonlar» bölimiga tuşadi. U «tasdiqlanmagan» deb belgilanadi va asosiy baholarga qöşilmaydi. Kod yozmasangiz, natija hech qayerga yuborilmaydi. Sertifikatda ham «tasdiqlanmagan» degan yozuv turadi.</p>
 </div>
 <div class="shots">
 <figure class="shot"><a href="img/10-lab-kirish-oynasi.webp"><img src="img/10-lab-kirish-oynasi.webp" alt="Kim sifatida kirmoqçisiz oynasi" width="1280" height="800" loading="lazy"></a><figcaption>«Kim sifatida kirmoqçisiz?» — Google bilan kiriş yoki mehmon.</figcaption></figure>
@@ -314,8 +314,8 @@ dialog#zoom img{max-width:98vw;max-height:94vh;display:block;border-radius:8px}d
 <details><summary>Ma'ruzalarni öqiş uçun röyxatdan ötiş kerakmi?</summary><div><p>Yöq. Ma'ruzalar, glossariy va adabiyotlar hamma uçun oçiq. Google faqat natija va baho öqituvçi jurnaliga tuşişi uçun kerak.</p></div></details>
 <details><summary>Laboratoriya paroli qanday?</summary><div><p>Parolni öqituvçingiz aytadi (standart parol — <kbd>1234</kbd>).</p></div></details>
 <details><summary>«Kod topilmadi» deb çiqyapti. Nima qilay?</summary><div><p>6 ta belgini qayta tekşiring: böşliq qolmasin, O harfi bilan 0 raqamini adaştirmang. Öqituvçi yangi kod olgan bölsa, eski kod işlamaydi — yangisini sörang.</p></div></details>
-<details><summary>Google tugmasi çiqmayapti yoki oyna oçilmayapti.</summary><div><p>Internetni tekşiring va sahifani yangilang. Brauzer qalqib çiquvçi oynalarni (pop-up) bloklagan bölsa, ruxsat bering. Vaqtinçalik «Mehmon sifatida davom etiş» bilan işlaş mumkin, lekin natija jurnalga yozilmaydi.</p></div></details>
-<details><summary>Mehmon bölib bajargan işim jurnalga tuşadimi?</summary><div><p>Yöq. Mehmon natijasi faqat şu brauzerda qoladi, sertifikatda esa «Mehmon rejimida olingan — tasdiqlanmagan» degan yozuv turadi. Jurnalga tuşişi uçun Google bilan kiring va öqituvçi kodini kiriting.</p></div></details>
+<details><summary>Google tugmasi çiqmayapti yoki oyna oçilmayapti.</summary><div><p>Internetni tekşiring va sahifani yangilang. Brauzer qalqib çiquvçi oynalarni (pop-up) bloklagan bölsa, ruxsat bering. Vaqtinçalik «Mehmon sifatida davom etiş» bilan işlaş mumkin: öqituvçi kodini yozsangiz, natija jurnalning «Mehmonlar» bölimiga (tasdiqlanmagan) tuşadi.</p></div></details>
+<details><summary>Mehmon bölib bajargan işim jurnalga tuşadimi?</summary><div><p>Öqituvçi kodini yozgan bölsangiz, ha — lekin asosiy jurnalga emas, alohida «Mehmonlar» bölimiga. U yerda natija «tasdiqlanmagan» deb turadi, çunki Google hisobi yöq va ismni hamma yoza oladi. Mehmon bahosi reyting va sertifikatlar röyxatiga qöşilmaydi. Öqituvçi sizni jurnaldagi Google hisobingizga biriktirsa, natija asosiy jurnalga öthadi. Kod yozmagan bölsangiz, natija hech qayerga yuborilmaydi. Asosiy jurnalga töğridan-töğri tuşişi uçun Google bilan kiring va öqituvçi kodini kiriting.</p></div></details>
 <details><summary>Internet uzilib qolsa, işim yöqoladimi?</summary><div><p>Yöq. Laboratoriya işi şu brauzerda saqlanadi. Internet qaytganida natija öqituvçi jurnaliga qayta yuboriladi.</p></div></details>
 <details><summary>Baho qanday qöyiladi?</summary><div><p>Laboratoriya 100 ballik natijadan avtomatik baholanadi: 90 % va yuqori — 5, 70–89 % — 4, 60–69 % — 3, 60 % dan past — 2. MT va oraliq yozma iş ham avtomatik baholanadi; öqituvçi kerak bölsa bahoni sababini yozib özgartiradi.</p></div></details>
 <details><summary>Sertifikat berilmadi. Nega?</summary><div><p>Sertifikat baho 3 va undan yuqori bölganda, barça bosqiçlar (yakuniy test va xulosa) tugagaç beriladi. 2 bahoda sertifikat berilmaydi.</p></div></details>

@@ -8,6 +8,13 @@
  *
  * 2-versiya: Smartboard ilovasining nazorat bo‘limi (testlar, yozma ishlar, MT),
  * talaba profili (avatarka) va top-3 reyting. Eski amallar o‘zgarmagan.
+ * 3-versiya: mustaqil taʼlim brigada ishi (brigade_items jadvali) — brigada aʼzolari
+ * oʻz brigadasining yozuvlarini (qismlar, tekshiruv, xulosa, muhokama) koʻradi.
+ *
+ * Mehmonlar jurnali (2026-12): Google bilan kirmagan mehmon ism va o‘qituvchi kodini
+ * yozsa, natijasi alohida «Mehmonlar» varag‘iga tushadi (tasdiqlanmagan). Mehmonlar
+ * «Jurnal», reyting va sertifikatlarga qo‘shilmaydi. O‘qituvchi mehmonni jurnaldagi
+ * Google talabaga biriktirishi mumkin (gmove).
  * Yangilash: kodni almashtiring → Joylashtirish → Joylashtirishlarni boshqarish →
  * qalam → Versiya: «Yangi versiya» → Joylashtirish. /exec manzili o‘zgarmaydi.
  */
@@ -33,7 +40,11 @@ function handle_(q, body) {
     if (action === "mark") return mark_(p);
     if (action === "note") return note_(p);
     if (action === "drop") return drop_(p);
-    if (action === "version") return { ok: true, v: 2 };
+    if (action === "version") return { ok: true, v: 3, guest: 1 };
+    if (action === "guest") return guest_(p);
+    if (action === "gget") return gGet_(p);
+    if (action === "gdrop") return gDrop_(p);
+    if (action === "gmove") return gMove_(p);
     if (action === "tlist") return tList_(p);
     if (action === "tput") return tPut_(p);
     if (action === "tpatch") return tPatch_(p);
@@ -126,7 +137,7 @@ function list_(p) {
       kurs: values[i][5], guruh: values[i][6], lab: lab
     });
   }
-  return { ok: true, rows: rows, marks: true, notes: notes_() };
+  return { ok: true, rows: rows, marks: true, notes: notes_(), guests: guestRows_() };
 }
 
 /** Reestr egalikni shu bilan tekshiradi. Token shart emas: skript o‘qituvchi nomidan ishlaydi. */
@@ -273,7 +284,7 @@ function out_(obj, callback) {
  * Ruxsat: o‘qituvchi hammasini o‘qiydi va yozadi. Talaba faqat o‘z yozuvlarini va
  * o‘qituvchining umumiy yozuvlarini (nazorat muddatlari) ko‘radi.
  */
-var T_TABLES_ = { quiz_results: 1, lab_submissions: 1, independent_submissions: 1 };
+var T_TABLES_ = { quiz_results: 1, lab_submissions: 1, independent_submissions: 1, brigade_items: 1 };
 var T_HEAD_ = ["table", "id", "owner", "created", "updated", "parts"];
 var T_CHUNK_ = 45000;
 
@@ -346,17 +357,35 @@ function tList_(p) {
   var since = String(p.since || "");
   var light = String(p.light || "") === "1";
   var rows = [];
-  tAll_(tSheet_()).forEach(function (rec) {
+  var all = tAll_(tSheet_());
+  var crew = table === "brigade_items" && !w.teacher ? myBrigades_(all, w) : null;
+  all.forEach(function (rec) {
     if (rec.table !== table) return;
     if (ids && !ids[rec.id]) return;
     if (since && !(rec.created > since)) return;
     var json = tJson_(rec);
-    if (!tCanRead_(rec, json, w)) return;
+    if (!tCanRead_(rec, json, w) && !(crew && json.brigade && crew[String(json.brigade)])) return;
     json.id = rec.id;
     json.created_at = rec.created;
     rows.push(light ? { id: rec.id, created_at: rec.created, user_id: json.user_id || null } : json);
   });
   return { ok: true, rows: rows, now: new Date().toISOString() };
+}
+
+/** 3-versiya: oʻqituvchi tuzgan roʻyxat (kind=roster) boʻyicha talaba aʼzo boʻlgan brigadalar. */
+function myBrigades_(all, w) {
+  var out = {};
+  all.forEach(function (rec) {
+    if (rec.table !== "brigade_items" || rec.owner !== w.teacherSub) return;
+    var json = tJson_(rec);
+    if (json.kind !== "roster" || !json.brigades) return;
+    json.brigades.forEach(function (b) {
+      (b.members || []).forEach(function (m) {
+        if (String(m.sub) === w.info.sub) out[String(b.id)] = 1;
+      });
+    });
+  });
+  return out;
 }
 
 function tPut_(p) {
@@ -587,4 +616,165 @@ function top_(p) {
   }
   var top = list.slice(0, 3).map(function (x) { return { rank: x.rank, name: x.name, avatar: x.avatar, kurs: x.kurs, guruh: x.guruh, avg: x.avg, count: x.count, score: x.score, me: x.sub === w.info.sub }; });
   return { ok: true, top: top, me: me, total: list.length };
+}
+
+/* ───────────── Mehmonlar jurnali ─────────────
+ * Mehmon Google bilan kirmaydi, shuning uchun token yo‘q. Yozuv faqat to‘g‘ri sinf
+ * kodi bilan qabul qilinadi va alohida «Mehmonlar» varag‘iga tushadi. Ism mehmonning
+ * o‘zi yozgani — tasdiqlanmagan. Mehmon o‘qituvchi bahosini (gradeOverride) yubora olmaydi.
+ */
+var G_HEAD_ = ["key", "gid", "ism", "familiya", "kurs", "guruh", "lab", "updated", "score", "grade", "done", "labJson"];
+var G_MAX_ROWS_ = 3000;
+
+function gSheet_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName("Mehmonlar");
+  if (!sh) sh = ss.insertSheet("Mehmonlar");
+  if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, G_HEAD_.length).setValues([G_HEAD_]);
+  return sh;
+}
+
+function gid_(v) {
+  var g = String(v || "").trim().toUpperCase();
+  if (!/^G[A-Z0-9]{8,20}$/.test(g)) throw new Error("gid");
+  return g;
+}
+
+function guest_(p) {
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty("CODE") || norm_(p.code) !== props.getProperty("CODE")) throw new Error("code");
+  var gid = gid_(p.gid);
+  var lab = p.lab;
+  if (typeof lab === "string") { try { lab = JSON.parse(lab); } catch (e) { lab = null; } }
+  if (!lab || typeof lab !== "object") throw new Error("lab");
+  var labId = Number(lab.id);
+  if (!(labId >= 1 && labId <= 30) || Math.floor(labId) !== labId) throw new Error("lab");
+  var ism = String(p.ism || "").trim().slice(0, 60);
+  var familiya = String(p.familiya || "").trim().slice(0, 60);
+  if (!ism || !familiya) throw new Error("name");
+  delete lab.gradeOverride;
+  delete lab.fromGuest;
+  lab.guest = true;
+  var json = JSON.stringify(lab);
+  if (json.length > 40000) throw new Error("size");
+  var score = Number(lab.score);
+  var point = Number(lab.gradeAuto || lab.gradePoint);
+  var row = [
+    gid + "|" + labId, gid, ism, familiya, String(p.kurs || "").slice(0, 4), String(p.guruh || "").slice(0, 10), labId,
+    new Date().toISOString(), lab.score == null || isNaN(score) ? "" : score, point >= 2 && point <= 5 ? point : "", lab.done ? 1 : 0, json
+  ];
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = gSheet_();
+    var values = sh.getDataRange().getValues();
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][0]) === row[0]) { sh.getRange(i + 1, 1, 1, row.length).setValues([row]); return { ok: true }; }
+    }
+    if (values.length > G_MAX_ROWS_) throw new Error("full");
+    sh.appendRow(row);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
+}
+
+function gGet_(p) {
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty("CODE") || norm_(p.code) !== props.getProperty("CODE")) throw new Error("code");
+  var key = gid_(p.gid) + "|" + Number(p.lab);
+  var values = gSheet_().getDataRange().getValues();
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === key) return { ok: true, found: true, updated: values[i][7], score: values[i][8], grade: values[i][9] };
+  }
+  return { ok: true, found: false };
+}
+
+function guestRows_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName("Mehmonlar");
+  if (!sh) return [];
+  var values = sh.getDataRange().getValues();
+  var rows = [];
+  for (var i = 1; i < values.length; i++) {
+    if (!values[i][1]) continue;
+    var lab = {};
+    try { lab = JSON.parse(values[i][11] || "{}"); } catch (e) { lab = {}; }
+    if (!lab.id) lab.id = Number(values[i][6]);
+    rows.push({ gid: String(values[i][1]), ism: values[i][2], familiya: values[i][3], kurs: values[i][4], guruh: values[i][5], updated: values[i][7], lab: lab });
+  }
+  return rows;
+}
+
+function gDrop_(p) {
+  var props = PropertiesService.getScriptProperties();
+  var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
+  if (!teacherOk_(info, props)) throw new Error("teacher");
+  var gid = gid_(p.gid);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = gSheet_();
+    var values = sh.getDataRange().getValues();
+    var n = 0;
+    for (var i = values.length - 1; i >= 1; i--) {
+      if (String(values[i][1]) === gid) { sh.deleteRow(i + 1); n++; }
+    }
+    return { ok: true, deleted: n };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Mehmon natijalarini jurnaldagi Google talabaga ko‘chiradi. Talabada bor laboratoriya ustiga yozilmaydi. */
+function gMove_(p) {
+  var props = PropertiesService.getScriptProperties();
+  var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
+  if (!teacherOk_(info, props)) throw new Error("teacher");
+  var gid = gid_(p.gid);
+  var sub = String(p.sub || "");
+  if (!sub) throw new Error("sub");
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    var js = sheet_();
+    var jv = js.getDataRange().getValues();
+    var who = null;
+    var has = {};
+    for (var i = 1; i < jv.length; i++) {
+      if (String(jv[i][1]) !== sub) continue;
+      if (!who) who = { email: jv[i][2], ism: jv[i][3], familiya: jv[i][4], kurs: jv[i][5], guruh: jv[i][6] };
+      has[Number(jv[i][7])] = true;
+    }
+    if (!who) throw new Error("student");
+    var gs = gSheet_();
+    var gv = gs.getDataRange().getValues();
+    var moved = [], skipped = [], drop = [];
+    for (var g = 1; g < gv.length; g++) {
+      if (String(gv[g][1]) !== gid) continue;
+      var labId = Number(gv[g][6]);
+      if (has[labId]) { skipped.push(labId); continue; }
+      var lab = {};
+      try { lab = JSON.parse(gv[g][11] || "{}"); } catch (e) { lab = {}; }
+      delete lab.guest;
+      delete lab.gradeOverride;
+      lab.id = labId;
+      lab.fromGuest = { gid: gid, name: (String(gv[g][2] || "") + " " + String(gv[g][3] || "")).trim(), at: new Date().toISOString() };
+      js.appendRow([
+        sub + "|" + labId, sub, who.email, who.ism, who.familiya, who.kurs, who.guruh, labId,
+        new Date().toISOString(), lab.score == null ? "" : lab.score, lab.gradePoint == null ? (lab.grade == null ? "" : lab.grade) : lab.gradePoint,
+        lab.step || "", lab.done ? 1 : 0, lab.preOk == null ? "" : lab.preOk, lab.postOk == null ? "" : lab.postOk,
+        JSON.stringify(lab.calc || []), String(lab.concl || "").slice(0, 2000), JSON.stringify(lab),
+        String(lab.gradeWord || ""), JSON.stringify(lab.criteria || lab.baho && lab.baho.items || []),
+        "", lab.gradeAuto == null ? "" : lab.gradeAuto
+      ]);
+      has[labId] = true;
+      moved.push(labId);
+      drop.push(g + 1);
+    }
+    for (var d = drop.length - 1; d >= 0; d--) gs.deleteRow(drop[d]);
+    return { ok: true, moved: moved, skipped: skipped };
+  } finally {
+    lock.releaseLock();
+  }
 }
