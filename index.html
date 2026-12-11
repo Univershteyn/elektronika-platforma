@@ -1,22 +1,72 @@
 <!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Elektronika va signallarni qayta işlaş-sensorli doska uçun möljalangan interaktiv öquv platformasi</title>
 <meta name="description" content="Elektronika va signallarni qayta işlaş fani böyiça interaktiv ma'ruzalar, 3D virtual laboratoriya va ilovalar. Muallif: Oromiddinov Sardorbek Botiroviç, TerDPI.">
-<link rel="icon" href="assets/emblem.png"><link rel="stylesheet" href="assets/style.css"></head><body>
+<link rel="icon" href="assets/emblem.png"><link rel="stylesheet" href="assets/style.css">
+<style>
+.h-hero{background:radial-gradient(1200px 500px at 85% -10%,rgba(14,165,233,.35),transparent 60%),linear-gradient(135deg,#0b1f4d,#1e3a8a 55%,#0e7490);color:#fff;padding:56px 0 120px;text-align:center}
+.h-hero h1{font-size:clamp(1.9rem,5vw,3.3rem);line-height:1.1;margin:0 auto 10px;max-width:900px;letter-spacing:-.01em}
+.h-hero h1 .sub{display:block;font-size:clamp(1.02rem,2.3vw,1.35rem);font-weight:600;opacity:.88;margin-top:12px;letter-spacing:0}
+.h-hero .lead{margin:16px auto 0;max-width:680px;font-size:clamp(1rem,2vw,1.15rem);opacity:.9}
+.facts{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:24px 0 0;padding:0;list-style:none}
+.facts li{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 15px;font-weight:600;font-size:.98rem}
+.facts b{font-size:1.08rem;color:#fde68a}
+.main-cards{max-width:1150px;margin:-88px auto 0;padding:0 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;position:relative}
+.mc{--c:#4f46e5;--cbg:#eef2ff;display:flex;flex-direction:column;background:#fff;border-radius:22px;padding:22px 20px 18px;text-decoration:none;color:#0f172a;box-shadow:0 10px 30px rgba(15,23,42,.14);border-top:8px solid var(--c);transition:transform .15s,box-shadow .15s}
+.mc:hover,.mc:focus-visible{transform:translateY(-4px);box-shadow:0 16px 36px rgba(15,23,42,.2)}
+.mc .i{width:58px;height:58px;border-radius:17px;background:var(--cbg);display:flex;align-items:center;justify-content:center;font-size:1.9rem;margin-bottom:12px}
+.mc h2{margin:0 0 6px;font-size:1.3rem;color:var(--c)}.mc p{margin:0 0 14px;color:#475569;font-size:.98rem;line-height:1.45;flex:1}
+.mc .go{align-self:flex-start;background:var(--c);color:#fff;font-weight:700;border-radius:999px;padding:8px 15px}
+.mc.lab{--c:#0d9488;--cbg:#f0fdfa}.mc.app{--c:#db2777;--cbg:#fdf2f8}.mc.guide{--c:#d97706;--cbg:#fffbeb}
+.newbie{max-width:1150px;margin:22px auto 0;padding:0 20px}
+.newbie .in{background:#fff;border-radius:20px;padding:16px 20px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;box-shadow:0 4px 18px rgba(15,23,42,.07);border:1px solid #e2e8f0}
+.newbie b{font-size:1.05rem;margin-right:4px}
+.newbie a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700;border-radius:999px;padding:8px 15px;border:2px solid var(--bd);background:var(--bg);color:var(--c)}
+.newbie a:hover{background:var(--c);color:#fff;border-color:var(--c)}
+.r-t{--c:#2563eb;--bg:#eff6ff;--bd:#bfdbfe}.r-o{--c:#059669;--bg:#ecfdf5;--bd:#a7f3d0}.r-m{--c:#ea580c;--bg:#fff7ed;--bd:#fed7aa}
+.blk{max-width:1150px;margin:28px auto 0;padding:0 20px;scroll-margin-top:76px}
+.blk>.box{background:#fff;border-radius:22px;box-shadow:0 4px 18px rgba(15,23,42,.07);border:1px solid #e2e8f0;overflow:hidden}
+.bh{--c:#2563eb;--cbg:#eff6ff;display:flex;align-items:center;gap:14px;padding:18px 24px;background:var(--cbg);border-bottom:3px solid var(--c)}
+.bh .i{flex:0 0 auto;width:50px;height:50px;border-radius:15px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.bh h2{margin:0;font-size:clamp(1.3rem,3vw,1.7rem);line-height:1.2}
+.bb{padding:22px 24px 24px}
+.bh.y{--c:#7c3aed;--cbg:#f5f3ff}.bh.h{--c:#b45309;--cbg:#fffbeb}.bh.s{--c:#0891b2;--cbg:#ecfeff}
+.blk .author,.blk .huquq{box-shadow:none;padding:0;border-radius:0;background:transparent}
+.blk .tlh{margin-top:28px}
+.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.dl>div{--c:#16a34a;--cbg:#f0fdf4;display:flex;flex-direction:column;border:1px solid #e2e8f0;border-top:6px solid var(--c);border-radius:18px;padding:18px}
+.dl .i{width:52px;height:52px;border-radius:15px;background:var(--cbg);display:flex;align-items:center;justify-content:center;font-size:1.7rem}
+.dl h3{margin:10px 0 4px;font-size:1.15rem}.dl p{margin:0 0 14px;color:#475569;flex:1;font-size:.98rem}
+.dl .btn{background:var(--c);color:#fff;text-align:center;min-height:48px;padding:13px 18px;font-size:1rem}
+.dl .w{--c:#0284c7;--cbg:#f0f9ff}.dl .ios{--c:#334155;--cbg:#f1f5f9}
+.blk .hisob article{box-shadow:none;border:1px solid #e2e8f0;border-top-width:4px}
+@media(max-width:1000px){.main-cards{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.top{position:static}.h-hero{padding:30px 0 96px}.h-hero .tag{display:none}.main-cards{gap:12px;margin-top:-76px}.mc{padding:16px 14px 14px}.mc .i{width:48px;height:48px;font-size:1.55rem;margin-bottom:8px}
+ .mc h2{font-size:1.1rem}.mc p{font-size:.9rem;margin-bottom:10px}.mc .go{padding:6px 12px;font-size:.9rem}.bh{padding:14px 16px}.bb{padding:16px}.bh .i{width:44px;height:44px;font-size:1.3rem}
+ .dl{grid-template-columns:1fr}.blk{scroll-margin-top:10px}.facts li{font-size:.9rem;padding:6px 12px}}
+@media(max-width:400px){.main-cards{grid-template-columns:1fr}.mc{flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 12px}.mc .i{margin:0}.mc h2{flex:1;margin:0}.mc p{flex-basis:100%;margin:8px 0 0}.mc .go{display:none}}
+</style></head><body>
 <header class="top"><div class="wrap nav"><a class="brand" href="#"><img src="assets/emblem.png" alt="TerDPI gerbi"><span>TerDPI · Fizika kafedrasi</span></a>
-<nav><a href="#bolimlar">Bölimlar</a><a href="qollanma/">Qöllanma</a><a href="#muallif">Muallif</a><a href="#yuklab">Yuklab oliş</a><a href="#huquq">Huquq</a></nav></div></header>
-<section class="hero"><div class="wrap">
-<p class="tag">Sensorli doska uçun interaktiv öquv platformasi</p>
-<h1>Elektronika va signallarni qayta işlaş-sensorli doska uçun möljalangan interaktiv öquv platformasi</h1>
-<p class="lead">12 ta interaktiv ma'ruza, terminlarga boğlangan simulyatsiyalar va 14 ta 3D virtual laboratoriya işi — bitta platformada.</p>
-<div class="btns"><a class="btn pri" href="maruza/">Ma'ruzalarni oçiş</a><a class="btn sec" href="laboratoriya/">Virtual laboratoriya</a></div>
-<p class="first">Saytga birinçi marta kirdingizmi? <a href="qollanma/">Qöllanma: 5 daqiqada saytni örganiş →</a></p>
+<nav><a href="maruza/">Ma'ruzalar</a><a href="laboratoriya/">Laboratoriya</a><a href="qollanma/">Qöllanma</a><a href="#yuklab">Yuklab oliş</a><a href="#muallif">Muallif</a></nav></div></header>
+<section class="h-hero"><div class="wrap">
+<p class="tag">🎓 Termiz davlat pedagogika instituti · Fizika kafedrasi</p>
+<h1>Elektronika va signallarni qayta işlaş<span class="sub">sensorli doska uçun möljalangan interaktiv öquv platformasi</span></h1>
+<p class="lead">Ma'ruzalar, jonli simulyatsiyalar va 3D virtual laboratoriya — bitta platformada.</p>
+<ul class="facts"><li><b>12</b> ma'ruza</li><li><b>200+</b> termin va model</li><li><b>14</b> laboratoriya işi</li><li>Baho <b>avtomatik</b></li></ul>
 </div></section>
-<section id="bolimlar" class="wrap sec"><h2>Bölimlar</h2><div class="cards">
-<a class="card" href="maruza/"><div class="ic">📖</div><h3>Ma'ruzalar</h3><p>Interaktiv doska: çap tomonda ma'ruza matni, öng tomonda terminga mos simulyatsiya. 12 mavzu, 200 dan ortiq termin.</p><span class="go">Oçiş →</span></a>
-<a class="card" href="laboratoriya/"><div class="ic">🔬</div><h3>Virtual laboratoriya</h3><p>14 ta laboratoriya işi: 3D sxema yiğiş, ölçaş, hisoblaş, natijalarni tekşiriş va PDF sertifikat.</p><span class="go">Oçiş →</span></a>
-<a class="card" href="qollanma/"><div class="ic">📘</div><h3>Qöllanma</h3><p>Saytdan qanday foydalaniş: talaba va öqituvçi uçun qadamma-qadam matn va rasmlar.</p><span class="go">Oçiş →</span></a>
-</div></section>
-<section id="muallif" class="wrap sec"><h2>Muallif haqida</h2><div class="author">
+<div id="bolimlar" class="main-cards">
+<a class="mc" href="maruza/"><span class="i">📖</span><h2>Ma'ruzalar</h2><p>Çapda matn, öngda jonli model. Rangli sözni bosing — model oçiladi.</p><span class="go">Oçiş →</span></a>
+<a class="mc lab" href="laboratoriya/"><span class="i">🔬</span><h2>Virtual laboratoriya</h2><p>3D sxema yiğiş, ölçaş va hisoblaş. PDF hisobot va sertifikat.</p><span class="go">Oçiş →</span></a>
+<a class="mc app" href="ilova/"><span class="i">📱</span><h2>Ilova</h2><p>Nazorat, mustaqil ta'lim, glossariy. Brauzerda ham işlaydi.</p><span class="go">Oçiş →</span></a>
+<a class="mc guide" href="qollanma/"><span class="i">📘</span><h2>Qöllanma</h2><p>Saytdan qanday foydalaniş — qadamma-qadam, rasmlar bilan.</p><span class="go">Oçiş →</span></a>
+</div>
+<div class="newbie"><div class="in"><b>👋 Birinçi marta kirdingizmi?</b>
+<a class="r-t" href="qollanma/#talaba">🎓 Men talabaman</a><a class="r-o" href="qollanma/#oqituvchi">🧑‍🏫 Men öqituvçiman</a><a class="r-m" href="qollanma/#mehmon">👋 Şunçaki tanişaman</a></div></div>
+<section id="yuklab" class="blk"><div class="box"><div class="bh y"><span class="i">⬇️</span><h2>Yuklab oliş</h2></div><div class="bb"><div class="dl">
+<div><span class="i">🤖</span><h3>Android ilova (.apk)</h3><p>Telefon va planşetlar uçun. Versiya 1.7 · Android 7.0 va undan yuqori.</p><a class="btn" href="https://github.com/Univershteyn/elektronika-platforma/releases/latest/download/elektronika-platforma.apk">Yuklab oliş (.apk, 6.8 MB)</a></div>
+<div class="w"><span class="i">🖥️</span><h3>Windows dastur (.exe)</h3><p>Kompyuter va sensorli doskalar uçun. Versiya 1.7 · Windows 10/11.</p><a class="btn" href="https://github.com/Univershteyn/elektronika-platforma/releases/latest/download/elektronika-platforma.exe">Yuklab oliş (.exe, 97.8 MB)</a></div>
+<div class="ios"><span class="i">📱</span><h3>iPhone va boşqa qurilmalar</h3><p>Örnatmasdan, brauzerda işlaydigan veb-versiya. Safari'da «Ulaşiş → Boş ekranga qöşiş».</p><a class="btn" href="ilova/">Veb-versiyani oçiş</a></div>
+</div><p class="note">Android'da örnatiş uçun sozlamalarda "Noma'lum manbalardan örnatiş"ga ruxsat bering. Windows'da «Windows protected your PC» oynasi çiqsa, «More info → Run anyway» ni bosing.</p></div></div></section>
+<section id="muallif" class="blk"><div class="box"><div class="bh "><span class="i">👤</span><h2>Muallif haqida</h2></div><div class="bb"><div class="author">
 <img class="photo" src="assets/muallif.jpg" alt="Oromiddinov Sardorbek Botiroviç" width="600" height="803" loading="lazy">
 <div><h3>Oromiddinov Sardorbek Botiroviç</h3>
 <p>Termiz davlat pedagogika instituti (TerDPI), Fizika kafedrasi öqituvçisi (01.04.2026 dan)</p>
@@ -24,13 +74,8 @@
 <li><b>Mutaxassisligi:</b> 5140200 – Fizika</li></ul>
 <p class="sum">2017 yildan buyon fizika ta'limi sohasida: maktab, universitet va pedagogika institutida faoliyat yuritib kelmoqda.</p></div>
 <img class="emb" src="assets/emblem.png" alt="Termiz davlat pedagogika instituti gerbi"></div>
-<h3 class="tlh">Mehnat faoliyati</h3><ol class="tl"><li><span class="yr">2017</span><div><b>Tarbiyachi</b><br>Al-Hakim at-Termiziy nomidagi 1-sonli viloyat yosh fizik-matematiklar maktab-internati</div></li><li><span class="yr">2017–2019</span><div><b>Assistent</b><br>Matematika va tabiiy-ilmiy fanlar kafedrasi, Termiz davlat muhandislik va agrotexnologiyalar universiteti</div></li><li><span class="yr">2019–2020</span><div><b>Öqituvçi</b><br>42-sonli umumiy örta ta'lim maktabi</div></li><li><span class="yr">2020</span><div><b>Öqituvçi</b><br>Fizika kafedrasi, Termiz davlat universiteti</div></li><li><span class="yr">2020–2023</span><div><b>Öqituvçi</b><br>Nazariy fizika kafedrasi, Termiz davlat universiteti</div></li><li><span class="yr">2023–2025</span><div><b>Fizika fani öqituvçisi</b><br>Qiziriq tuman ixtisoslashtirilgan maktabi (Ixtisoslashtirilgan ta'lim muassasalari agentligi)</div></li><li><span class="yr">2025–2026</span><div><b>Öqituvçi-stajyor</b><br>Fizika kafedrasi, Termiz davlat pedagogika instituti</div></li><li class="now"><span class="yr">2026–h.v.</span><div><b>Öqituvçi</b><br>Fizika kafedrasi, Termiz davlat pedagogika instituti</div></li></ol></section>
-<section id="yuklab" class="wrap sec"><h2>Yuklab oliş</h2><div class="cards">
-<div class="card"><div class="ic">🤖</div><h3>Android ilova (.apk)</h3><p>Telefon va planşetlar uçun. Versiya 1.7 · Android 7.0 va undan yuqori.</p><a class="btn pri" href="https://github.com/Univershteyn/elektronika-platforma/releases/latest/download/elektronika-platforma.apk">Yuklab oliş (.apk, 6.8 MB)</a></div>
-<div class="card"><div class="ic">🖥️</div><h3>Windows dastur (.exe)</h3><p>Kompyuter va sensorli doskalar uçun. Versiya 1.7 · Windows 10/11.</p><a class="btn pri" href="https://github.com/Univershteyn/elektronika-platforma/releases/latest/download/elektronika-platforma.exe">Yuklab oliş (.exe, 97.8 MB)</a></div>
-<div class="card"><div class="ic">📱</div><h3>iPhone va boşqa qurilmalar</h3><p>O'rnatmasdan, brauzerda işlaydigan veb-versiya. Safari'da «Ulaşiş → Boş ekranga qöşiş».</p><a class="btn pri" href="ilova/">Veb-versiyani oçiş</a></div>
-</div><p class="note">Android'da örnatiş uçun sozlamalarda "Noma'lum manbalardan örnatiş"ga ruxsat bering. Windows'da «Windows protected your PC» oynasi çiqsa, «More info → Run anyway» ni bosing.</p></section>
-<section id="huquq" class="wrap sec"><h2>Mualliflik huquqi himoyasi</h2><div class="huquq">
+<h3 class="tlh">Mehnat faoliyati</h3><ol class="tl"><li><span class="yr">2017</span><div><b>Tarbiyachi</b><br>Al-Hakim at-Termiziy nomidagi 1-sonli viloyat yosh fizik-matematiklar maktab-internati</div></li><li><span class="yr">2017–2019</span><div><b>Assistent</b><br>Matematika va tabiiy-ilmiy fanlar kafedrasi, Termiz davlat muhandislik va agrotexnologiyalar universiteti</div></li><li><span class="yr">2019–2020</span><div><b>Öqituvçi</b><br>42-sonli umumiy örta ta'lim maktabi</div></li><li><span class="yr">2020</span><div><b>Öqituvçi</b><br>Fizika kafedrasi, Termiz davlat universiteti</div></li><li><span class="yr">2020–2023</span><div><b>Öqituvçi</b><br>Nazariy fizika kafedrasi, Termiz davlat universiteti</div></li><li><span class="yr">2023–2025</span><div><b>Fizika fani öqituvçisi</b><br>Qiziriq tuman ixtisoslashtirilgan maktabi (Ixtisoslashtirilgan ta'lim muassasalari agentligi)</div></li><li><span class="yr">2025–2026</span><div><b>Öqituvçi-stajyor</b><br>Fizika kafedrasi, Termiz davlat pedagogika instituti</div></li><li class="now"><span class="yr">2026–h.v.</span><div><b>Öqituvçi</b><br>Fizika kafedrasi, Termiz davlat pedagogika instituti</div></li></ol></div></div></section>
+<section id="huquq" class="blk"><div class="box"><div class="bh h"><span class="i">🛡️</span><h2>Mualliflik huquqi himoyasi</h2></div><div class="bb"><div class="huquq">
 <a class="guv" href="assets/guvohnoma.jpg" target="_blank" rel="noopener" onclick="if(window.HTMLDialogElement){event.preventDefault();document.getElementById('lb').showModal()}"><img src="assets/guvohnoma.jpg" alt="Adliya vazirligi guvohnomasi № DGU 68679" loading="lazy"><span>🔍 Kattalaştiriş</span></a>
 <div><p class="badge">№ DGU 68679</p>
 <ul class="meta"><li><b>Hujjat:</b> Özbekiston Respublikasi Adliya vazirligi guvohnomasi № DGU 68679</li>
@@ -41,16 +86,15 @@
 <p>Uşbu platforma Özbekiston Respublikasining "Elektron hisoblaş maşinalari uçun yaratilgan dasturlar va ma'lumotlar bazalarining huquqiy himoyasi töğrisida"gi Qonuni hamda "Mualliflik huquqi va turdoş huquqlar töğrisida"gi Qonuni bilan mualliflik huquqi asosida himoyalangan.</p>
 <p class="warn">Platforma materiallarini (matnlar, simulyatsiyalar, laboratoriya işlari, ilovalar) muallifning yozma ruxsatisiz nusxalaş, özgartiriş, tarqatiş yoki tijorat maqsadida foydalaniş taqiqlanadi. Huquqbuzarlik holatlarida qonunçilikka muvofiq javobgarlik qöllaniladi.</p>
 <p class="ok">Ta'lim maqsadida manbaga havola qilingan holda foydalanishga ruxsat etiladi.</p></div></div>
-<dialog id="lb" onclick="this.close()"><img src="assets/guvohnoma.jpg" alt="Guvohnoma № DGU 68679 (töliq ölçam)"><button type="button" aria-label="Yopiş">✕</button></dialog></section>
-<section id="hisoblagich" class="wrap sec" aria-label="Sayt statistikasi"><h2>Sayt statistikasi</h2>
-<div class="hisob" id="site-stats">
+<dialog id="lb" onclick="this.close()"><img src="assets/guvohnoma.jpg" alt="Guvohnoma № DGU 68679 (töliq ölçam)"><button type="button" aria-label="Yopiş">✕</button></dialog></div></div></section>
+<section id="hisoblagich" class="blk" aria-label="Sayt statistikasi"><div class="box"><div class="bh s"><span class="i">📈</span><h2>Sayt statistikasi</h2></div><div class="bb"><div class="hisob" id="site-stats">
 <article><p class="stat-k">Tashriflar</p><p class="stat-v" data-k="visits">—</p><p class="stat-s" data-k="today">bugun: —</p></article>
 <article><p class="stat-k">Foydalanuvçilar</p><p class="stat-v" data-k="users">—</p><p class="stat-s" data-k="users-note">&nbsp;</p></article>
 <article><p class="stat-k">Hozir laboratoriyada</p><p class="stat-v" data-k="lab">—</p><p class="stat-s" data-k="online">saytda onlayn: —</p></article>
 <article><p class="stat-k">Laboratoriya sifati</p><p class="stat-v" data-k="quality">—</p><p class="stat-s" data-k="graded">—</p></article>
 <article><p class="stat-k">Ilova yuklab olishlar</p><p class="stat-v" data-k="dl">—</p><p class="stat-s" data-k="dl-note">Android · Windows</p></article>
 <article><p class="stat-k">Veb-versiya ochilishlari</p><p class="stat-v" data-k="web">—</p><p class="stat-s">iPhone va boşqa qurilmalar</p></article>
-</div></section>
+</div></div></div></section>
 <footer><div class="wrap"><b>© 2026 Oromiddinov S.B. Barça huquqlar himoyalangan. DGU 68679</b><br>© 2026 Oromiddinov Sardorbek Botiroviç · Termiz davlat pedagogika instituti, Fizika kafedrasi<br><a href="maruza/">Ma'ruzalar</a> · <a href="laboratoriya/">Virtual laboratoriya</a> · <a href="qollanma/">Qöllanma</a> · <a href="#yuklab">Yuklab oliş</a></div></footer>
 <script src="assets/counter.js"></script>
 </body></html>
