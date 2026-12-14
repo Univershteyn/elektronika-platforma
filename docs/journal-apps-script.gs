@@ -95,6 +95,7 @@ function result_(p) {
       var prevLab = {};
       try { prevLab = JSON.parse(values[rowNum - 1][17] || "{}"); } catch (e0) { prevLab = {}; }
       certHist_(prevLab, lab);
+      keepOverride_(prevLab, values[rowNum - 1], lab);
     }
     var row = [
       key, info.sub, info.email, String(p.ism || ""), String(p.familiya || ""),
@@ -111,6 +112,25 @@ function result_(p) {
     lock.releaseLock();
   }
   return { ok: true, sub: info.sub, lab: labId };
+}
+
+/** O‘qituvchi bahosi (gradeOverride) faqat mark_ orqali o‘zgaradi. Talaba saqlaganda yoki
+    qayta yuborganda jadvaldagi baho (18-ustun JSON yoki 21-ustun) saqlanib qoladi;
+    talaba brauzerida qolgan eski baho jadvaldagini almashtirmaydi. */
+function keepOverride_(prev, v, lab) {
+  if (!lab) return lab;
+  var ov = Number(prev && prev.gradeOverride);
+  if (!(ov >= 2 && ov <= 5) && v && v.length > 20 && v[20] !== "") ov = Number(v[20]);
+  var had = lab.gradeOverride != null && lab.gradeOverride !== "";
+  if (ov >= 2 && ov <= 5) lab.gradeOverride = ov;
+  else if (had) delete lab.gradeOverride;
+  else return lab;
+  var point = lab.gradeOverride || Number(lab.gradeAuto);
+  if (point >= 2 && point <= 5) {
+    lab.gradePoint = point;
+    lab.grade = 5 - point;
+  }
+  return lab;
 }
 
 /** Avvalgi sertifikat raqamlarini yangi yozuvning certHist iga qo‘shadi (oxirgi 10 tasi). */

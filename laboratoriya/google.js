@@ -168,6 +168,10 @@
       return r || { ok: false, error: "gmove" };
     }
   };
+  function mockExpired(token) {
+    const info = jwtPayload(token);
+    return !info || !info.exp || Number(info.exp) * 1000 < Date.now();
+  }
   function mockTeacherSheet(m, token) {
     const info = jwtPayload(token);
     const code = Object.keys(m.sheets).find(c => m.sheets[c].email === info.email);
@@ -252,6 +256,7 @@
       const lab = JSON.parse(JSON.stringify(body.lab || {}));
       const key = info.sub + "|" + lab.id;
       mergeCertHist(sh.rows[key] && sh.rows[key].lab, lab);
+      if (sh.rows[key]) keepOverride(sh.rows[key].lab, lab);
       sh.rows[key] = { sub: info.sub, email: info.email, ism: body.ism, familiya: body.familiya, kurs: body.kurs, guruh: body.guruh, lab: lab, updated: new Date().toISOString() };
       saveMock(m);
       return { ok: true, found: true };
@@ -269,6 +274,7 @@
       return pack;
     },
     async mark(url, token, sub, lab, gradeOverride) {
+      if (mockExpired(token)) return { ok: false, error: "exp" };
       const info = jwtPayload(token);
       const m = loadMock();
       const code = Object.keys(m.sheets).find(c => m.sheets[c].email === info.email);
@@ -277,10 +283,13 @@
       if (!row || !row.lab) return { ok: false, error: "row" };
       if (gradeOverride === "" || gradeOverride == null) delete row.lab.gradeOverride;
       else row.lab.gradeOverride = Number(gradeOverride);
+      const point = row.lab.gradeOverride || row.lab.gradeAuto;
+      if (point) { row.lab.gradePoint = point; row.lab.grade = point === 5 ? 0 : point === 4 ? 1 : point === 3 ? 2 : 3; }
       saveMock(m);
       return { ok: true };
     },
     async note(url, token, sub, note) {
+      if (mockExpired(token)) return { ok: false, error: "exp" };
       const info = jwtPayload(token);
       const m = loadMock();
       const code = Object.keys(m.sheets).find(c => m.sheets[c].email === info.email);
@@ -291,6 +300,7 @@
       return { ok: true };
     },
     async drop(url, token, sub) {
+      if (mockExpired(token)) return { ok: false, error: "exp" };
       const info = jwtPayload(token);
       const m = loadMock();
       const code = Object.keys(m.sheets).find(c => m.sheets[c].email === info.email);
@@ -327,6 +337,7 @@
       return { ok: true, found: true };
     },
     async gdrop(url, token, gid) {
+      if (mockExpired(token)) return { ok: false, error: "exp" };
       const m = loadMock();
       const sh = mockTeacherSheet(m, token);
       if (!sh) return { ok: false, error: "teacher" };
@@ -336,6 +347,7 @@
       return { ok: true, deleted: n };
     },
     async gmove(url, token, gid, sub) {
+      if (mockExpired(token)) return { ok: false, error: "exp" };
       const m = loadMock();
       const sh = mockTeacherSheet(m, token);
       if (!sh) return { ok: false, error: "teacher" };
@@ -363,6 +375,18 @@
   const api = () => MOCK ? mock : net;
 
   /* Qator ustiga yozilganda avvalgi sertifikat raqamlari certHist da qoladi (jurnal skripti ham shunday qiladi). */
+  /* Apps Script keepOverride_ nusxasi: o‘qituvchi bahosi talaba qayta yuborganda o‘chmaydi. */
+  function keepOverride(prev, lab) {
+    if (!lab) return lab;
+    const ov = Number(prev && prev.gradeOverride);
+    const had = lab.gradeOverride != null && lab.gradeOverride !== "";
+    if (ov >= 2 && ov <= 5) lab.gradeOverride = ov;
+    else if (had) delete lab.gradeOverride;
+    else return lab;
+    const point = lab.gradeOverride || Number(lab.gradeAuto);
+    if (point >= 2 && point <= 5) { lab.gradePoint = point; lab.grade = 5 - point; }
+    return lab;
+  }
   function mergeCertHist(prev, lab) {
     if (!prev || !lab) return lab;
     const seen = {};
@@ -1072,17 +1096,22 @@
     if (window.TEACH && window.TEACH.Teacher && window.TEACH.Teacher.auth) window.TEACH.Teacher.render();
     return n;
   }
-  async function saveMark(sub, lab, gradeOverride) {
+  /* O‘qituvchi amallari: Google belgisi 1 soatda eskiradi, shuning uchun har amaldan oldin yangilanadi. */
+  async function teacherCall(run) {
     if (!state.account || !state.teacher) return { skipped: true };
-    const res = await api().mark(state.teacher.endpoint, state.account.token, sub, lab, gradeOverride);
+    let token = await freshIdToken(false);
+    if (!token) token = state.account.token;
+    const res = await run(token);
     if (legacyScript(res)) return { legacy: true };
+    const code = res && res.ok === false && res.error;
+    if (code === "token" || code === "exp" || code === "aud") return Object.assign({}, res, { message: lookupErrorText(code) });
     return res;
   }
+  async function saveMark(sub, lab, gradeOverride) {
+    return teacherCall(token => api().mark(state.teacher.endpoint, token, sub, lab, gradeOverride));
+  }
   async function saveNote(sub, note) {
-    if (!state.account || !state.teacher) return { skipped: true };
-    const res = await api().note(state.teacher.endpoint, state.account.token, sub, note);
-    if (legacyScript(res)) return { legacy: true };
-    return res;
+    return teacherCall(token => api().note(state.teacher.endpoint, token, sub, note));
   }
   async function gradeOf(labId) {
     if (!state.account || state.mode !== "student" || !state.student) return null;
@@ -1090,24 +1119,17 @@
     catch (e) { return null; }
   }
   async function dropGuest(gid) {
-    if (!state.account || !state.teacher) return { skipped: true };
-    const res = await api().gdrop(state.teacher.endpoint, state.account.token, gid);
-    if (legacyScript(res)) return { legacy: true };
+    const res = await teacherCall(token => api().gdrop(state.teacher.endpoint, token, gid));
     if (res && res.ok) { try { await refreshDrive(); } catch (e) { } }
     return res;
   }
   async function moveGuest(gid, sub) {
-    if (!state.account || !state.teacher) return { skipped: true };
-    const res = await api().gmove(state.teacher.endpoint, state.account.token, gid, sub);
-    if (legacyScript(res)) return { legacy: true };
+    const res = await teacherCall(token => api().gmove(state.teacher.endpoint, token, gid, sub));
     if (res && res.ok) { try { await refreshDrive(); } catch (e) { } }
     return res;
   }
   async function dropStudent(sub) {
-    if (!state.account || !state.teacher) return { skipped: true };
-    const res = await api().drop(state.teacher.endpoint, state.account.token, sub);
-    if (legacyScript(res)) return { legacy: true };
-    return res;
+    return teacherCall(token => api().drop(state.teacher.endpoint, token, sub));
   }
 
   function teacherCard() {

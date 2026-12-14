@@ -893,6 +893,7 @@
           if (this.google && window.ELAB_AUTH && window.ELAB_AUTH.saveNote) {
             const res = await window.ELAB_AUTH.saveNote(r.id, text);
             if (res && res.legacy) document.getElementById("tNote").insertAdjacentHTML("afterend", `<p class="tmsg warn">${esc(LEGACY_SYNC)}</p>`);
+            else if (res && res.message) document.getElementById("tNote").insertAdjacentHTML("afterend", `<p class="tmsg err">${esc(res.message)}</p>`);
           }
         };
         document.getElementById("tPdf1").onclick = () => PDF.student(this.store().students[this.sel]);
@@ -901,6 +902,7 @@
           if (this.google && window.ELAB_AUTH && window.ELAB_AUTH.dropStudent) {
             const res = await window.ELAB_AUTH.dropStudent(r.id);
             if (res && res.legacy) { alert(LEGACY_SYNC); return; }
+            if (res && res.message) { alert(res.message); return; }
           }
           const j = this.store(); delete j.students[this.sel]; TJ.save(j); this.sel = null; this.render();
         };
@@ -920,9 +922,10 @@
           this.render();
           if (this.google && window.ELAB_AUTH && window.ELAB_AUTH.saveMark) {
             window.ELAB_AUTH.saveMark(sub, labId, ov).then(res => {
-              if (res && res.legacy) {
+              const warn = res && res.legacy ? LEGACY_SYNC : res && res.message;
+              if (warn) {
                 const pane = document.getElementById("tPane");
-                if (pane) pane.insertAdjacentHTML("afterbegin", `<p class="tmsg warn">${esc(LEGACY_SYNC)}</p>`);
+                if (pane) pane.insertAdjacentHTML("afterbegin", `<p class="tmsg ${res.legacy ? "warn" : "err"}">${esc(warn)}</p>`);
               }
             });
           }
@@ -988,7 +991,7 @@
             const moved = res.moved || [], skipped = res.skipped || [];
             say((moved.length ? moved.length + " ta laboratoriya öthazildi (№ " + moved.join(", ") + ")." : "Hech narsa öthazilmadi.") + (skipped.length ? " Öthazilmadi: № " + skipped.join(", ") + " — talabada allaqaçon bor." : ""), moved.length ? "ok" : "warn");
             if (!skipped.length) this.gsel = null;
-          } else say("Öthazilmadi: " + ((res && res.error) || "xato") + ". Qayta urinib köring.", "err");
+          } else say(res && res.message ? res.message : "Öthazilmadi: " + ((res && res.error) || "xato") + ". Qayta urinib köring.", "err");
           this.render();
         };
         document.getElementById("gDrop").onclick = async () => {
@@ -996,7 +999,7 @@
           const res = window.ELAB_AUTH && window.ELAB_AUTH.dropGuest ? await window.ELAB_AUTH.dropGuest(g.gid).catch(e => ({ ok: false, error: e && e.message })) : { ok: false };
           if (res && res.legacy) say("Jurnal skriptingiz bu amalni bilmaydi. Apps Script kodini yangilab, «Yangi versiya» qilib joylang.", "warn");
           else if (res && res.ok) { say("Mehmon öçirildi.", "ok"); this.gsel = null; }
-          else say("Öçirilmadi: " + ((res && res.error) || "xato"), "err");
+          else say(res && res.message ? res.message : "Öçirilmadi: " + ((res && res.error) || "xato"), "err");
           this.render();
         };
         return;
