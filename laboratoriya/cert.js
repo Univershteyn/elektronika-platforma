@@ -3,7 +3,11 @@
    o‘qituvchining Google jurnaliga tushadi (alohida kalit yo‘q).
    Mehmon sertifikati jurnalga yozilmaydi: raqamida M belgisi bor va
    u ro‘yxatdan o‘tgan hisob deb tasdiqlanmaydi.
-   Eski PDF (shu yangilanishdan oldin) markazda saqlanmagan. */
+   Eski PDF (shu yangilanishdan oldin) markazda saqlanmagan.
+   2026-12-14: ilova raqami (EL10-2026-XXXXXX) ham tekshiriladi; talaba
+   qayta topshirsa eski raqam certHist da qoladi; mehmon sertifikati
+   «Mehmonlar» bo‘limidan qidiriladi; raqam jurnal natijasidan qayta
+   hisoblanib ham tekshiriladi. */
 (function () {
   "use strict";
   const root = typeof window !== "undefined" ? window : globalThis;
@@ -80,8 +84,24 @@
       word: wordOf(mark), t1: t1
     };
     rec.sum = checksum(rec);
+    if (ld.cert && ld.cert.no && ld.cert.no !== rec.no) {
+      const hist = (Array.isArray(ld.certHist) ? ld.certHist : []).filter(x => x && x.no && x.no !== rec.no && x.no !== ld.cert.no);
+      hist.push(slimCert(ld.cert));
+      ld.certHist = hist.slice(-10);
+    }
     ld.cert = rec;
     return rec;
+  }
+  function slimCert(c) {
+    return {
+      v: c.v, k: c.k, no: c.no, code: c.code, name: c.name, group: c.group, sid: c.sid, sub: c.sub,
+      lab: c.lab, score: c.score, mark: c.mark, t1: c.t1 || c.date, at: Date.now()
+    };
+  }
+  function certObj(c) {
+    if (!c) return null;
+    if (typeof c === "string") return { no: c };
+    return c.no ? c : null;
   }
 
   function journalStudents() {
@@ -103,7 +123,7 @@
   }
   function accountText(status, k) {
     if (k === "M" || status === "guest") return "Mehmon — tasdiqlanmagan";
-    if (status === "valid") return "Röyxatdan ötgan talaba";
+    if (status === "valid" || status === "old") return "Röyxatdan ötgan talaba";
     if (status === "local") return "Google hisobi boğlanmagan";
     if (status === "revoked" && k === "R") return "Röyxatdan ötgan talaba";
     if (status === "badcode" && k === "R") return "Röyxatdan ötgan talaba";
@@ -122,32 +142,116 @@
     if (row.journalName && row.name && !sameName(row.journalName, row.name)) row.nameDiffers = true;
     return row;
   }
-  function describeStored(st, lab, cert) {
+  /* ilova sertifikati: k yo‘q, raqam EL10-2026-XXXXXX; yozuv Google jurnal qatorida bo‘lsa — haqiqiy */
+  function describeStored(st, lab, cert, old) {
     const point = currentPoint(lab);
-    const subOk = !!(cert.sub && nid(cert.sub) === nid(st.id) && (st.google || st.email));
-    let status = "local";
-    if (cert.k === "M") status = "guest";
+    const no = canonNo(cert.no);
+    const app = isAppNo(no);
+    const subOk = app ? !!st.google : !!(cert.sub && nid(cert.sub) === nid(st.id) && (st.google || st.email));
+    let status = "local", noteKey = "";
+    if (cert.k === "M") { status = "guest"; noteKey = lab.fromGuest ? "cert_note_guest_moved" : "cert_note_guest"; }
+    else if (subOk && old) { status = "old"; noteKey = "cert_note_old"; }
     else if (subOk && point === 2) status = "revoked";
-    else if (subOk) status = "valid";
+    else if (subOk) { status = "valid"; if (app) noteKey = "cert_note_valid_app"; }
+    const cur = old ? certObj(lab.cert) : null;
     return pack(status, {
-      source: "journal", no: cert.no, code: cert.code || "",
+      source: old ? "history" : "journal", no: no || cert.no, code: cert.code || "",
       name: cert.name || st.name || "", group: cert.group || st.group || "",
       sid: cert.sid || "", email: st.email || "", sub: st.google ? st.id : (cert.sub || ""),
       journalName: st.name || "", lab: cert.lab || lab.id, labTitle: cert.title || labTitle(cert.lab || lab.id, lab),
-      score: cert.score != null ? cert.score : lab.score, mark: point, certMark: cert.mark,
-      t1: cert.t1 || lab.t1, k: cert.k || ""
+      score: cert.score != null ? cert.score : lab.score, mark: old && cert.mark != null ? cert.mark : point, certMark: cert.mark,
+      t1: cert.t1 || cert.date || lab.t1, k: cert.k || (app ? "R" : ""), via: app ? VIA_APP : (cert.k === "M" ? VIA_GUEST : VIA_SITE),
+      current: cur && cur.no ? canonNo(cur.no) || cur.no : "", noteKey: noteKey
     });
+  }
+  const VIA_SITE = "Sayt (elektronika-tdpi.uz)";
+  const VIA_APP = "Ilova (Windows / Android)";
+  const VIA_GUEST = "Sayt, mehmon rejimi";
+  const RANK = { valid: 6, old: 5, revoked: 4, local: 3, guest: 2 };
+  function better(a, b) {
+    if (!b) return true;
+    const ra = RANK[a.status] || 0, rb = RANK[b.status] || 0;
+    return ra > rb || (ra === rb && !!a.email && !b.email);
   }
   function findStored(no) {
     let found = null;
     journalStudents().forEach(st => {
       Object.keys(st.labs || {}).forEach(id => {
         const lab = st.labs[id];
-        const cert = lab && lab.cert;
-        if (!cert || canonNo(cert.no) !== no) return;
-        const row = describeStored(st, lab, cert);
-        if (!found || (row.status === "valid" && found.status !== "valid") || (st.google && !found.email)) found = row;
+        if (!lab) return;
+        const cert = certObj(lab.cert);
+        if (cert && canonNo(cert.no) === no) {
+          const row = describeStored(st, lab, cert, false);
+          if (better(row, found)) found = row;
+        }
+        (Array.isArray(lab.certHist) ? lab.certHist : []).forEach(h => {
+          const oldCert = certObj(h);
+          if (!oldCert || canonNo(oldCert.no) !== no) return;
+          const row = describeStored(st, lab, oldCert, true);
+          if (better(row, found)) found = row;
+        });
       });
+    });
+    return found;
+  }
+  function guestList() {
+    const TJ = root.TEACH && root.TEACH.TJ;
+    if (!TJ) return [];
+    const j = TJ.load();
+    return Object.keys(j.guests || {}).map(k => j.guests[k]).filter(Boolean);
+  }
+  /* mehmon sertifikati asosiy jurnalda yo‘q — «Mehmonlar» varag‘idan qidiriladi */
+  function findGuest(no) {
+    let found = null;
+    guestList().forEach(g => {
+      Object.keys(g.labs || {}).forEach(id => {
+        const lab = g.labs[id];
+        if (!lab || found) return;
+        const all = [certObj(lab.cert)].concat((Array.isArray(lab.certHist) ? lab.certHist : []).map(certObj));
+        const cert = all.find(c => c && canonNo(c.no) === no);
+        if (!cert) return;
+        found = pack("guest", {
+          source: "guests", no: no, code: cert.code || "", name: cert.name || g.name || "", group: cert.group || g.group || "",
+          journalName: g.name || "", lab: cert.lab || lab.id, labTitle: cert.title || labTitle(cert.lab || lab.id, lab),
+          score: cert.score != null ? cert.score : lab.score, mark: cert.mark != null ? cert.mark : currentPoint(lab), certMark: cert.mark,
+          t1: cert.t1 || lab.t1, k: "M", via: VIA_GUEST, noteKey: "cert_note_guest_sheet"
+        });
+      });
+    });
+    return found;
+  }
+  /* sertifikat yozuvi jurnalga yetmagan bo‘lsa ham: raqamni jurnaldagi natijadan qayta hisoblash */
+  function findRecomputed(no) {
+    const m = /^TerDPI-EL-2026-R(\d{2})-([0-9A-F]{8})$/.exec(no);
+    if (!m) return null;
+    const labId = Number(m[1]);
+    let found = null;
+    journalStudents().forEach(st => {
+      if (found || !st.google) return;
+      const lab = st.labs && (st.labs[labId] || st.labs[String(labId)]);
+      if (!lab || lab.t1 == null || lab.score == null) return;
+      const sub = String(st.id || "").trim();
+      const nm = String(st.name || "").trim().replace(/\s+/g, " ");
+      const parts = nm.split(" ");
+      const names = [nm];
+      if (parts.length === 2) names.push(parts[1] + " " + parts[0]);
+      const marks = [];
+      [lab.gradeOverride, lab.gradeAuto, lab.gradePoint, lab.baho && lab.baho.mark, 5, 4, 3].forEach(x => {
+        const n = Number(x);
+        if (n >= 3 && n <= 5 && marks.indexOf(n) < 0) marks.push(n);
+      });
+      names.forEach(name => marks.forEach(mark => {
+        if (found) return;
+        const base = ["v2", "R", sub, name.toLowerCase(), String(st.group || "").trim(), sub, labId, lab.score, mark, lab.t1].join("|");
+        const ids = hashIds(base);
+        if (ids.hex !== m[2]) return;
+        found = pack(currentPoint(lab) === 2 ? "revoked" : "valid", {
+          source: "recomputed", no: no, code: ids.code, name: name, group: st.group || "", sid: sub,
+          email: st.email || "", sub: sub, journalName: st.name || "", lab: labId, labTitle: labTitle(labId, lab),
+          score: lab.score, mark: currentPoint(lab), certMark: mark, t1: lab.t1, k: "R", via: VIA_SITE,
+          noteKey: currentPoint(lab) === 2 ? "" : "cert_note_recomputed"
+        });
+      }));
     });
     return found;
   }
@@ -177,11 +281,16 @@
     });
     return found;
   }
+  /* katta-kichik harf, bo‘shliq, qatordan ko‘chgan raqam va har xil chiziqchalar bir xil o‘qiladi */
   function canonNo(s) {
-    const m = String(s || "").toUpperCase().match(/TERDPI-EL-2026-([RM]?\d{2})-([0-9A-F]{8})/);
-    if (!m) return "";
-    return "TerDPI-EL-2026-" + m[1] + "-" + m[2];
+    const t = String(s || "").toUpperCase().replace(/[‐-―−­]/g, "-").replace(/\s+/g, "");
+    let m = t.match(/TERDPI-EL-2026-([RM]?\d{2})-([0-9A-FO]{8})/);
+    if (m) return "TerDPI-EL-2026-" + m[1] + "-" + m[2].replace(/O/g, "0");
+    m = t.match(/(?:^|[^A-Z0-9])EL(\d{2})-(\d{4})-([0-9A-Z]{6})(?![0-9A-Z])/);
+    if (m) return "EL" + m[1] + "-" + m[2] + "-" + m[3];
+    return "";
   }
+  function isAppNo(no) { return /^EL\d{2}-\d{4}-[0-9A-Z]{6}$/.test(no); }
   function isGuestNo(no) { return /^TerDPI-EL-2026-M\d{2}-[0-9A-F]{8}$/.test(no); }
   function isRegNo(no) { return /^TerDPI-EL-2026-R\d{2}-[0-9A-F]{8}$/.test(no); }
   function b64urlEncode(text) {
@@ -218,6 +327,13 @@
       lab: o.lab, score: o.score, mark: o.mark, t1: o.t1, sub: o.sub || ""
     };
     return checksum(rec) === o.sum;
+  }
+  /* QR dagi ism/ball/vaqt raqam va tasdiqlash kodiga mosmi (qo‘lda o‘zgartirilgan havola ushlanadi) */
+  function payloadHashOk(o) {
+    if (!o || !o.k) return false;
+    const base = ["v2", o.k, o.sub || "mehmon", String(o.name || "").toLowerCase(), o.group, o.sid, Number(o.lab), o.score, o.mark, o.t1].join("|");
+    const ids = hashIds(base);
+    return canonNo(o.no).slice(-8) === ids.hex && String(o.code || "").toUpperCase() === ids.code;
   }
   function withToken(token) {
     let origin = "https://elektronika-tdpi.uz";
@@ -281,6 +397,18 @@
       t1: o.t1, k: "M", noteKey: "cert_note_guest"
     });
   }
+  function payloadMissing(o) {
+    return pack("missing", {
+      source: "payload", no: canonNo(o.no), code: o.code || "",
+      name: o.name || "", group: o.group || "", sid: o.sid || "",
+      lab: o.lab, labTitle: labTitle(o.lab), score: o.score, mark: o.mark, certMark: o.mark,
+      t1: o.t1, k: "R", via: VIA_SITE, noteKey: "cert_note_missing_qr"
+    });
+  }
+  function labOfNo(no) {
+    const m = /^TerDPI-EL-2026-[RM]?(\d{2})-/.exec(no) || /^EL(\d{2})-/.exec(no);
+    return m ? Number(m[1]) : "";
+  }
   function guestShell(no) {
     const m = /^TerDPI-EL-2026-M(\d{2})-/.exec(no);
     return pack("guest", {
@@ -293,22 +421,24 @@
     if (!parsed) return pack("empty", { noteKey: "cert_need" });
     const no = canonNo(parsed.no);
     if (no) {
-      const hit = findStored(no);
+      const hit = findStored(no) || findGuest(no) || findLegacy(no) || findRecomputed(no);
+      if (hit && parsed.payload && !(payloadOk(parsed.payload) && payloadHashOk(parsed.payload))) {
+        return Object.assign({}, hit, { noteKey: "cert_note_qr_edited" });
+      }
       if (hit) return applyCode(hit, parsed.code);
-      const legacy = findLegacy(no);
-      if (legacy) return applyCode(legacy, parsed.code);
     }
     if (parsed.payload) {
-      if (!payloadOk(parsed.payload)) {
-        if (isGuestNo(no)) return guestShell(no);
-        return pack("broken", { no: no, noteKey: "cert_note_broken" });
-      }
-      if (parsed.payload.k === "M" || isGuestNo(canonNo(parsed.payload.no))) return guestFromPayload(parsed.payload);
-      return pack("missing", { no: canonNo(parsed.payload.no), k: "R", noteKey: "cert_note_missing_reg" });
+      const pno = canonNo(parsed.payload.no);
+      if (!payloadOk(parsed.payload) || !payloadHashOk(parsed.payload)) return pack("broken", { no: pno || no, noteKey: "cert_note_broken_qr" });
+      if (parsed.payload.k === "M" || isGuestNo(pno)) return guestFromPayload(parsed.payload);
+      return payloadMissing(parsed.payload);
     }
+    const lab = labOfNo(no);
+    const labInfo = lab ? { lab: lab, labTitle: labTitle(lab) } : {};
     if (isGuestNo(no)) return guestShell(no);
-    if (isRegNo(no)) return pack("missing", { no: no, k: "R", noteKey: "cert_note_missing_reg" });
-    return pack("missing", { no: parsed.no || "", noteKey: "cert_note_missing" });
+    if (isRegNo(no)) return pack("missing", Object.assign({ no: no, k: "R", via: VIA_SITE, noteKey: "cert_note_missing_reg" }, labInfo));
+    if (isAppNo(no)) return pack("missing", Object.assign({ no: no, k: "R", via: VIA_APP, noteKey: "cert_note_missing_app" }, labInfo));
+    return pack("missing", { no: parsed.no || "", noteKey: no ? "cert_note_missing" : "cert_note_format" });
   }
   function rows() {
     const seen = {};
@@ -317,10 +447,21 @@
     students.forEach(st => {
       Object.keys(st.labs || {}).forEach(id => {
         const lab = st.labs[id];
-        const cert = lab && lab.cert;
-        if (!cert || !cert.no || seen[canonNo(cert.no)]) return;
+        const cert = certObj(lab && lab.cert);
+        if (!cert || seen[canonNo(cert.no)]) return;
         seen[canonNo(cert.no)] = true;
-        out.push(describeStored(st, lab, cert));
+        out.push(describeStored(st, lab, cert, false));
+      });
+    });
+    guestList().forEach(g => {
+      Object.keys(g.labs || {}).forEach(id => {
+        const cert = certObj(g.labs[id] && g.labs[id].cert);
+        const no = cert && canonNo(cert.no);
+        if (!no || seen[no]) return;
+        const row = findGuest(no);
+        if (!row) return;
+        seen[no] = true;
+        out.push(row);
       });
     });
     out.sort((a, b) => (Number(b.t1) || 0) - (Number(a.t1) || 0));
@@ -603,6 +744,6 @@
 
   root.ELAB_CERT = {
     kind: kind, issue: issue, lookup: lookup, rows: rows, verifyUrl: verifyUrl,
-    qrMatrix: qrMatrix, qrDataUrl: qrDataUrl, canonNo: canonNo, checksum: checksum
+    qrMatrix: qrMatrix, qrDataUrl: qrDataUrl, canonNo: canonNo, checksum: checksum, isAppNo: isAppNo
   };
 })();

@@ -2759,7 +2759,7 @@ function certHTML(sc,ld,remote){const c=CL[S.lang]||CL.uz,b=baho(lab(),ld);
  try{window.ELAB_STATS&&ELAB_STATS.lab(lab().id,mark,S.student&&S.student.id)}catch(e){}
  if(mark===2)return`<div class="card"><b>${c.grade}: <span class=bad>${gt}</span></b><br><small class=bad>${ov===2?c.ov:c.no}</small></div>`;
  return`<div class="card"><b>${c.grade}: <span class=okc>${gt}</span></b><br><br><button id="cert" class="ok">🎓 ${c.btn}</button>${certFoot()}</div>`}
-function certFoot(){try{const k=window.ELAB_CERT&&ELAB_CERT.kind&&ELAB_CERT.kind();if(!k)return "";return k.k==="R"?"<br><small>Sertifikat raqami öqituvçi jurnaliga yoziladi.</small>":"<br><small class=bad>Mehmon rejimida olingan sertifikat jurnalga yozilmaydi va tasdiqlanmagan hisoblanadi.</small>"}catch(e){return ""}}
+function certFoot(){try{const k=window.ELAB_CERT&&ELAB_CERT.kind&&ELAB_CERT.kind();if(!k)return "";if(k.k==="R"){const ld=S.labs&&S.labs[S.labId];const has=ld&&ld.cert&&ld.cert.k==="R"&&window.ELAB_AUTH&&ELAB_AUTH.syncHtml;return "<br><small id=gCertSync>"+(has?ELAB_AUTH.syncHtml(S.labId):"Sertifikat raqami öqituvçi jurnaliga yoziladi.")+"</small>"}return "<br><small class=bad>Mehmon sertifikati asosiy jurnalga yozilmaydi va tasdiqlanmagan hisoblanadi. Öqituvçi kodini yozgan bölsangiz, öqituvçi uni «Mehmonlar» bölimidan topadi.</small>"}catch(e){return ""}}
 /* certificate number & verification code: deterministic hash of student + lab + score + completion time */
 function certIds(L,ld,sc){const s=S.student,base=[s.name.trim().toLowerCase(),s.group.trim(),s.id.trim(),L.id,sc.score,ld.t1].join("|");
  const h1=fnv(base),h2=fnv("v|"+base+"|"+h1),h3=fnv("w|"+h2);const hx=x=>x.toString(16).toUpperCase().padStart(8,"0");

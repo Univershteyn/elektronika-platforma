@@ -25,7 +25,7 @@
       tab_journal: "Jurnal", tab_cert: "Sertifikat", tab_guide: "Yöriqnoma", tab_list: "Talabalar", tab_guests: "Mehmonlar", tab_an: "Tahlil", tab_lb: "Reyting", tab_set: "Sozlama",
       cert_need: "Raqamni yozing.",
       cert_pulling: "Jurnal yangilanmoqda…",
-      cert_info: "Raqamni, tasdiqlaş kodini yoki sertifikatdagi havolani (QR) yozing. Röyxatdan ötgan talaba sertifikati Google jurnalida, şu hisobga boğlangan holda saqlanadi. Mehmon sertifikati jurnalga tuşmaydi.",
+      cert_info: "Raqamni yoki sertifikatdagi havolani (QR) yozing. Sayt raqami: TerDPI-EL-2026-R10-… (R — Google bilan kirgan talaba, M — mehmon). Ilova raqami: EL10-2026-…. Röyxatdan ötgan talaba sertifikati şu Google jurnalida saqlanadi, mehmonniki — «Mehmonlar» bölimida (tasdiqlanmagan).",
       cert_label: "Sertifikat raqami yoki havola",
       cert_ph: "TerDPI-EL-2026-…",
       cert_go: "Tekşiriş",
@@ -35,18 +35,29 @@
       cert_localnote: "Google öqituvçi hisobi yöq. Röyxat faqat şu brauzerdagi jurnal. Boşqa qurilmadagi talaba sertifikati körinmaydi.",
       cert_st_valid: "Ha — jurnalda bor",
       cert_st_guest: "Mehmon rejimida olingan — tasdiqlanmagan",
-      cert_st_missing: "Topilmadi",
+      cert_st_missing: "Bu jurnalda topilmadi",
+      cert_st_old: "Ha — haqiqiy (eski raqam)",
       cert_st_revoked: "Sertifikat yöq: baho 2",
       cert_st_badcode: "Tasdiqlaş kodi mos emas",
       cert_st_local: "Jurnalda bor, Google hisobi yöq",
       cert_st_broken: "Havola buzilgan",
       cert_st_empty: "Raqam kerak",
       cert_note_valid: "Bu sertifikat öqituvçi jurnalida şu Google hisobiga yozilgan.",
+      cert_note_valid_app: "Bu sertifikat Smartboard ilovasida (Windows / Android) berilgan va öqituvçi jurnalida şu Google hisobiga yozilgan. Haqiqiy.",
+      cert_note_old: "Bu raqam şu talabaga haqiqatan berilgan (jurnal tarixida bor). Keyin talaba işni qayta bajargan, sertifikatni qayta yuklagan yoki baho özgargan, şuning uçun jurnaldagi hozirgi raqam boşqa. Ball va baho sertifikat berilgan paytdagi.",
+      cert_note_recomputed: "Sertifikat yozuvi jurnalga alohida tuşmagan, lekin raqam talabaning jurnaldagi natijasidan (ism, guruh, Google ID, ball, baho, vaqt) qayta hisoblandi va aniq mos keldi. Sertifikat haqiqiy.",
+      cert_note_guest_sheet: "Bu mehmon sertifikati, u «Mehmonlar» bölimida bor. Natija haqiqatan saytda olingan, lekin talaba Google bilan kirmagan — ismni özi yozgan, şaxsi tasdiqlanmagan. Talabani tanisangiz, «Mehmonlar» bölimida uni Google talabaga biriktiring.",
+      cert_note_guest_moved: "Bu sertifikat mehmon rejimida olingan, keyin öqituvçi natijani jurnaldagi Google talabaga biriktirgan. Raqam haqiqiy, lekin sertifikatdagi ismni mehmon özi yozgan.",
+      cert_note_missing_app: "Bu raqam Smartboard ilovasida (Windows / Android) berilgan. Ilova sertifikatni faqat natija jurnalga yozilgandan keyin beradi, demak bu soxta degani emas.\nMumkin bölgan sabablar:\n• talaba boşqa öqituvçi kodi bilan ulangan — natija öşa öqituvçining jurnalida;\n• talaba keyin işni qayta topşirgan va eski raqam almaşgan.\nNima qiliş kerak: «Jadvaldan yangilaş» ni bosing. Talabadan qaysi öqituvçi kodini yozganini söring. Ilovada şu laboratoriyani oçib, sertifikat raqami va sanasini körsatsin.",
+      cert_note_missing_qr: "QR havoladagi ma’lumot ichki tekşiruvdan ötdi (raqam, ism, ball va kod bir-biriga mos), lekin bu natija şu jurnalda yöq. Bu soxta degani emas.\nMumkin bölgan sabablar:\n• natija jurnalga yetib bormagan (Google kiriş muddati tugagan yoki internet uzilgan);\n• talaba boşqa öqituvçi kodi bilan ulangan.\nNima qiliş kerak: talaba şu laboratoriyani öşa qurilmada qayta oçib, «Jurnalga qayta yuboriş» ni bossin. Söng «Jadvaldan yangilaş» ni bosing.",
+      cert_note_qr_edited: "Diqqat: QR havoladagi ma’lumot özgartirilgan (raqam va kodga mos emas). Pastda jurnaldagi asl yozuv körsatilgan — sertifikatdagi ism va ball şunga mos kelişini tekşiring.",
+      cert_note_broken_qr: "Havoladagi ma’lumot raqam va tasdiqlaş kodiga mos kelmadi: havola buzilgan yoki qöl bilan özgartirilgan. Raqamning özini yozib köring yoki talabadan asl PDF ni söring.",
+      cert_note_format: "Raqam formati taniş emas. Sayt raqami TerDPI-EL-2026-R10-1A2B3C4D, ilova raqami EL10-2026-AB12CD körinişida böladi. Raqamni sertifikatdan qayta köçiring.",
       cert_note_valid_old: "Eski sertifikat. Raqam jurnalidagi ism, guruh, ID, ball va vaqt bilan mos keldi. Talaba röyxat formasini boşqaça töldirgan bölsa, eski PDF topilmaydi.",
       cert_note_guest: "Bu sertifikat mehmon rejimida yaratilgan. U jurnalga yozilmagan va röyxatdan ötgan talaba hujjati emas. Ism sertifikatning özidagi yozuv — tekşirilmagan.",
-      cert_note_guest_noname: "Raqam mehmon formatida. Jurnalda yöq. Ism va ballni köriş uçun sertifikatdagi QR havolasini qöying. Bu baribir tasdiqlanmagan.",
-      cert_note_missing: "Jurnalda bu raqam yöq. Röyxatdan ötgan deb tasdiqlab bölmaydi. Eski PDF markazda saqlanmagan; boşqa öqituvçi jurnali yoki mehmon sertifikati ham şu yerda çiqmasligi mumkin.",
-      cert_note_missing_reg: "Raqam röyxatdan ötgan talaba formatida, lekin bu jurnalda yöq. Tasdiqlanmagan.",
+      cert_note_guest_noname: "Raqam mehmon formatida (M). Mehmon sertifikati asosiy jurnalga yozilmaydi, «Mehmonlar» bölimida ham topilmadi.\nMumkin bölgan sabablar: mehmon öqituvçi kodini yozmagan, boşqa öqituvçi kodini yozgan yoki natija yuborilmagan.\nNima qiliş kerak: «Jadvaldan yangilaş» ni bosing. Ism va ballni köriş uçun sertifikatdagi QR havolasini qöying. Mehmon sertifikati baribir tasdiqlanmagan hisoblanadi.",
+      cert_note_missing: "Bu raqam şu jurnalda yöq.\nMumkin bölgan sabablar: talaba boşqa öqituvçi kodi bilan ulangan, natija jurnalga yetib bormagan yoki sertifikat eski (2026-yil dekabrgaça berilgan PDF markazda saqlanmagan).\nNima qiliş kerak: «Jadvaldan yangilaş» ni bosing va talabadan qaysi öqituvçi kodini yozganini söring.",
+      cert_note_missing_reg: "Bu raqamni sayt Google bilan kirgan talabaga bergan (R belgisi), lekin u şu jurnalda hozirça yöq. Bu soxta degani emas.\nMumkin bölgan sabablar:\n• natija jurnalga yetib bormagan — Google kiriş muddati (1 soat) tugagan yoki internet uzilgan;\n• talaba boşqa öqituvçi kodi bilan ulangan — natija öşa öqituvçining jurnalida;\n• talaba keyin işni qayta bajarib, yangi raqam olgan.\nNima qiliş kerak: talaba şu laboratoriyani öşa telefon yoki kompyuterda qayta oçib, «Jurnalga qayta yuboriş» ni bossin. Söng «Jadvaldan yangilaş» ni bosing. Talabadan qaysi öqituvçi kodini yozganini söring. Sertifikatdagi QR havolasini qöysangiz, ism va ball ham körinadi.",
       cert_note_revoked: "Jurnalda yozuv bor, lekin joriy baho 2. Bunday natijada sertifikat berilmaydi.",
       cert_note_badcode: "Raqam topildi, lekin tasdiqlaş kodi sertifikatdagisiga mos emas.",
       cert_note_local: "Yozuv şu brauzer jurnalida, lekin Google hisobiga boğlanmagan. Röyxatdan ötgan talaba sertifikati deb tasdiqlanmaydi.",
@@ -520,6 +531,7 @@
         updated: Date.now(), calc: null, score: null, grade: null, parts: null, done: !!ld.t1,
         cert: ld.cert && ld.cert.no ? ld.cert : null
       };
+      if (Array.isArray(ld.certHist) && ld.certHist.length) snap.certHist = ld.certHist.slice(-10);
       const hasCalc = ld.calc && Object.keys(ld.calc).length;
       if (hasCalc || ld.t1) {
         const prev = EL.V;
@@ -723,7 +735,7 @@
     },
     certCard(res) {
       if (!res || res.status === "empty") return `<p class="tmsg warn">${esc(tr("cert_need"))}</p>`;
-      const tone = { valid: "ok", guest: "warn", missing: "err", revoked: "err", badcode: "err", local: "warn", broken: "err" }[res.status] || "info";
+      const tone = { valid: "ok", old: "ok", guest: "warn", missing: "warn", revoked: "err", badcode: "err", local: "warn", broken: "err" }[res.noteKey === "cert_note_qr_edited" ? "local" : res.status] || "info";
       const title = tr("cert_st_" + res.status);
       const note = tr(res.noteKey || ("cert_note_" + res.status));
       const rows = [];
@@ -741,7 +753,9 @@
       add("Sana", res.date);
       add("Sertifikat raqami", res.no);
       add("Tasdiqlaş kodi", res.code);
-      return `<div class="cert-res"><p class="st">${esc(title)}</p><div class="tmsg ${tone}">${esc(note)}</div>${rows.length ? `<div class="cert-kv">${rows.join("")}</div>` : ""}</div>`;
+      add("Qayerda berilgan", res.via);
+      add("Jurnaldagi hozirgi raqam", res.current);
+      return `<div class="cert-res"><p class="st">${esc(title)}</p><div class="tmsg ${tone}" style="white-space:pre-line">${esc(note)}</div>${rows.length ? `<div class="cert-kv">${rows.join("")}</div>` : ""}</div>`;
     },
     paneCert() {
       if (this.google && window.ELAB_AUTH && window.ELAB_AUTH.refreshDrive && !this.certFresh) {
@@ -759,7 +773,7 @@
       const C = window.ELAB_CERT;
       if (!C) { pane.innerHTML = `<p class="tmsg err">Tekşiriş moduli yuklanmadi.</p>`; return; }
       const list = C.rows();
-      const accTag = r => r.k === "M" || r.status === "guest" ? `<span class="tag warn">Mehmon</span>` : (r.status === "valid" ? `<span class="tag ok">Röyxat</span>` : (r.status === "revoked" ? `<span class="tag err">Bekor</span>` : `<span class="tag info">Lokal</span>`));
+      const accTag = r => r.k === "M" || r.status === "guest" ? `<span class="tag warn">Mehmon</span>` : (r.status === "valid" ? `<span class="tag ok">${r.via && r.via.indexOf("Ilova") === 0 ? "Ilova" : "Röyxat"}</span>` : (r.status === "revoked" ? `<span class="tag err">Bekor</span>` : `<span class="tag info">Lokal</span>`));
       pane.innerHTML = `${this.google ? "" : `<p class="tmsg warn">${esc(tr("cert_localnote"))}</p>`}
         <div class="tmsg info">${esc(tr("cert_info"))}</div>
         ${this.certMsg ? `<p class="tmsg warn">${esc(this.certMsg)}</p>` : ""}

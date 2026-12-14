@@ -245,11 +245,13 @@
     async result(url, body) {
       const code = String(body.code || "").toUpperCase();
       const info = jwtPayload(body.idToken);
+      if (!info || !info.exp || Number(info.exp) * 1000 < Date.now()) throw new Error("Jurnal tasdiqlanmadi");
       const m = loadMock();
       const sh = m.sheets[code];
       if (!sh) throw new Error("Jurnal topilmadi");
-      const lab = body.lab || {};
+      const lab = JSON.parse(JSON.stringify(body.lab || {}));
       const key = info.sub + "|" + lab.id;
+      mergeCertHist(sh.rows[key] && sh.rows[key].lab, lab);
       sh.rows[key] = { sub: info.sub, email: info.email, ism: body.ism, familiya: body.familiya, kurs: body.kurs, guruh: body.guruh, lab: lab, updated: new Date().toISOString() };
       saveMock(m);
       return { ok: true, found: true };
@@ -359,6 +361,27 @@
     }
   };
   const api = () => MOCK ? mock : net;
+
+  /* Qator ustiga yozilganda avvalgi sertifikat raqamlari certHist da qoladi (jurnal skripti ham shunday qiladi). */
+  function mergeCertHist(prev, lab) {
+    if (!prev || !lab) return lab;
+    const seen = {};
+    const out = [];
+    const cur = lab.cert && (lab.cert.no || (typeof lab.cert === "string" ? lab.cert : ""));
+    if (cur) seen[cur] = true;
+    const add = c => {
+      if (!c) return;
+      if (typeof c === "string") c = { no: c };
+      if (!c.no || seen[c.no]) return;
+      seen[c.no] = true;
+      out.push(c);
+    };
+    (Array.isArray(lab.certHist) ? lab.certHist : []).forEach(add);
+    (Array.isArray(prev.certHist) ? prev.certHist : []).forEach(add);
+    add(prev.cert);
+    if (out.length) lab.certHist = out.slice(-10);
+    return lab;
+  }
 
   function allowJournal() { return state.mode === "student" || state.mode === "teacher"; }
 
@@ -510,7 +533,7 @@
     const who = "Mehmon · " + (g.teacherName ? g.teacherName + " · " : "") + "kod " + g.code + ". ";
     if (g.legacy) return who + "Öqituvçi jurnali mehmonlarni hali qabul qilmaydi (skript yangilanmagan). Natija hozirça yuborilmaydi.";
     let tail = "Natija öqituvçi jurnalining «Mehmonlar» bölimiga yoziladi (tasdiqlanmagan).";
-    if (g.sync && g.sync.ok) tail += " Oxirgi yuboriş: " + new Date(g.sync.at).toLocaleTimeString().slice(0, 5) + ".";
+    if (g.sync && g.sync.ok) tail += " Oxirgi yuboriş: " + hhmm(g.sync.at) + ".";
     else if (g.sync && !g.sync.ok) tail += g.sync.err === "code" ? " Kod endi işlamaydi — öqituvçidan yangi kod oling." : " Yuborilmadi. Keyingi saqlaşda qayta urinadi.";
     return who + tail;
   }
@@ -599,6 +622,7 @@
   function freshIdToken(force) {
     if (MOCK) {
       if (!force && state.account && state.account.token && !tokenStale(state.account.token)) return Promise.resolve(state.account.token);
+      if (!force && localStorage.getItem("elab_mock_noprompt") === "1") return Promise.resolve(null);
       let old = {};
       try { if (state.account && state.account.token) old = jwtPayload(state.account.token) || {}; } catch (e) { old = {}; }
       const token = fakeJwt({
@@ -839,20 +863,135 @@
     return res && (res.error === "action" || res.ok === false && res.error === "action");
   }
 
-  async function pushNow() {
+  /* Google ID belgisi 1 soat yashaydi. Laboratoriya ko‘pincha undan uzoq davom etadi:
+     eski belgi bilan yuborilgan natija (va sertifikat raqami) jurnalga yetmasdi.
+     Endi har yuborishdan oldin belgi yangilanadi; yetmagan natija eslab qolinadi
+     va keyingi saqlashda, sahifa qayta ochilganda yoki tugma bilan qayta yuboriladi. */
+  let silentTried = false;
+  async function studentToken(interactive) {
+    const cur = state.account && state.account.token;
+    if (cur && !tokenStale(cur)) return cur;
+    if (!interactive && silentTried) return null;
+    silentTried = true;
+    const tok = await freshIdToken(false);
+    if (tok || !interactive) return tok;
+    return renewByButton();
+  }
+  function syncSet(labId, rec) {
+    state.sync = state.sync || {};
+    state.sync[labId] = Object.assign({ at: Date.now() }, rec);
+    save(state);
+    paintSync();
+  }
+  function studentRecord() {
+    const S = window.ELAB && window.ELAB.S;
+    const id = S && S.student && S.student.id ? S.student.id : (state.account && state.account.sub);
+    return window.TEACH && window.TEACH.TJ ? window.TEACH.TJ.load().students[nid(id)] : null;
+  }
+  async function pushLab(labId, interactive, carry) {
     if (state.mode !== "student" || !state.student || !state.account) return { skipped: true };
+    const rec = studentRecord();
+    const lab = rec && rec.labs && rec.labs[labId];
+    if (!lab) return { skipped: true };
+    const certNo = lab.cert && lab.cert.no ? lab.cert.no : "";
+    syncSet(labId, { ok: false, busy: true, cert: certNo });
+    const token = await studentToken(!!interactive);
+    if (!token) { syncSet(labId, { ok: false, err: "token", cert: certNo }); throw new Error("token"); }
+    /* qayta yuborishda o‘qituvchi qo‘ygan bahoni o‘chirib yubormaslik */
+    if (carry && (lab.gradeOverride == null || lab.gradeOverride === "")) {
+      try {
+        const cur = await api().gradeOf(state.student.endpoint, token, state.student.code, labId);
+        const ov = cur && cur.found ? Number(cur.gradeOverride) : NaN;
+        if (ov >= 2 && ov <= 5) lab.gradeOverride = ov;
+      } catch (e) { }
+    }
+    try {
+      await api().result(state.student.endpoint, {
+        action: "result", idToken: token, code: state.student.code,
+        ism: state.student.ism, familiya: state.student.familiya, kurs: state.student.kurs, guruh: state.student.guruh, lab: lab
+      });
+    } catch (e) {
+      syncSet(labId, { ok: false, err: "net", cert: certNo });
+      throw e;
+    }
+    state.lastSync = Date.now();
+    syncSet(labId, { ok: true, cert: certNo });
+    return { ok: true, lab: labId };
+  }
+  async function pushNow(interactive) {
     const S = window.ELAB && window.ELAB.S;
     if (!S || !S.labId || !S.student) return { skipped: true };
-    const rec = window.TEACH.TJ.load().students[nid(S.student.id)];
-    const lab = rec && rec.labs && rec.labs[S.labId];
-    if (!lab) return { skipped: true };
-    await api().result(state.student.endpoint, {
-      action: "result", idToken: state.account.token, code: state.student.code,
-      ism: state.student.ism, familiya: state.student.familiya, kurs: state.student.kurs, guruh: state.student.guruh, lab: lab
+    return pushLab(S.labId, interactive === true);
+  }
+  /* jurnalga yetmagan laboratoriyalar: xato bilan tugagan yoki sertifikati bor-u, yuborilgani tasdiqlanmagan */
+  function unsent() {
+    if (state.mode !== "student" || !state.student || !state.account) return [];
+    const rec = studentRecord();
+    if (!rec || !rec.labs) return [];
+    const sync = state.sync || {};
+    return Object.keys(rec.labs).filter(id => {
+      const lab = rec.labs[id];
+      const s = sync[id];
+      if (s && s.busy && Date.now() - s.at < 60000) return false;
+      if (s && !s.ok) return true;
+      if (lab && lab.cert && lab.cert.no && lab.cert.k === "R") return !(s && s.ok && s.cert === lab.cert.no);
+      return false;
+    }).map(Number);
+  }
+  async function resendAll(interactive) {
+    const ids = unsent();
+    let ok = 0;
+    for (const id of ids) {
+      try { await pushLab(id, interactive, true); ok++; } catch (e) { if (e && e.message === "token") break; }
+    }
+    return { ok: ok, total: ids.length };
+  }
+  function syncHtml(labId) {
+    const s = (state.sync || {})[labId];
+    const btn = ` <button type="button" class="sec" data-gresend="1">Jurnalga qayta yuboriş</button>`;
+    if (!s || s.busy) return "Sertifikat raqami öqituvçi jurnaliga yuborilmoqda…";
+    if (s.ok) return "✓ Natija va sertifikat raqami öqituvçi jurnaliga yozildi (" + hhmm(s.at) + ").";
+    const why = s.err === "token" ? "Google kiriş muddati tugagan." : "Internet yoki jurnal javob bermadi.";
+    return `<span class="bad">⚠ Natija öqituvçi jurnaliga yetib bormadi. ${why} Yuborilmaguniça öqituvçi bu sertifikatni tekşira olmaydi.</span>` + btn;
+  }
+  function hhmm(t) { return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+  function paintSync() {
+    const S = window.ELAB && window.ELAB.S;
+    const el = document.getElementById("gCertSync");
+    const ld = S && S.labId && S.labs && S.labs[S.labId];
+    if (el && ld && ld.cert && ld.cert.k === "R") el.innerHTML = syncHtml(S.labId);
+    const bar = document.getElementById("gSyncBar");
+    if (!bar) return;
+    const ids = unsent().filter(id => { const s = (state.sync || {})[id]; return s && !s.ok && !s.busy; });
+    bar.hidden = !ids.length;
+    bar.innerHTML = ids.length ? `⚠ ${ids.map(id => id + "-laboratoriya").join(", ")} natijasi öqituvçi jurnaliga yetib bormagan. <button type="button" class="sec" data-gresend="1">Jurnalga qayta yuboriş</button>` : "";
+  }
+  /* Belgini jim yangilab bo‘lmasa: Google tugmasi bilan qayta tanlash (talaba holati saqlanadi) */
+  function renewByButton() {
+    return new Promise(resolve => {
+      let box = document.getElementById("gRenew");
+      if (box) box.remove();
+      box = document.createElement("div");
+      box.id = "gRenew";
+      box.style.cssText = "position:fixed;inset:0;z-index:2147483002;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px";
+      box.innerHTML = `<div class="gcard"><h2>Google hisobini yangilaş</h2><p>Natijani öqituvçi jurnaliga yuboriş uçun Google hisobingizni qayta tanlang (${esc(state.account && state.account.email)}). Laboratoriya ma’lumotlari saqlanadi.</p><div id="gRenewSlot"></div><p id="gRenewMsg"></p><div class="grow"><button type="button" class="sec" id="gRenewNo">Keyinroq</button></div></div>`;
+      document.body.appendChild(box);
+      const done = tok => { credWait = null; box.remove(); resolve(tok || null); };
+      credWait = { keepMode: true, resolve: done };
+      document.getElementById("gRenewNo").onclick = () => done(null);
+      const slot = document.getElementById("gRenewSlot");
+      if (MOCK) {
+        slot.innerHTML = `<button type="button" id="gRenewMock">Sinov: hisobni yangilaş</button>`;
+        document.getElementById("gRenewMock").onclick = () => onCredential({
+          credential: fakeJwt({ sub: state.account.sub, email: state.account.email, name: state.account.name, email_verified: true, exp: Math.floor(Date.now() / 1000) + 3600 })
+        });
+        return;
+      }
+      loadGis().then(() => {
+        gisInit();
+        google.accounts.id.renderButton(slot, { theme: "filled_blue", size: "large", text: "continue_with", shape: "rectangular", width: 300 });
+      }).catch(() => { const m = document.getElementById("gRenewMsg"); if (m) m.textContent = "Google tugmasi yuklanmadi. Internetni tekşiring."; });
     });
-    state.lastSync = Date.now();
-    save(state);
-    return { ok: true, lab: S.labId };
   }
   let pushTimer = null;
   function queuePush() {
@@ -920,7 +1059,15 @@
   }
   async function refreshDrive() {
     if (!state.account || !state.teacher) throw new Error("Avval kod oling");
-    const pack = await api().list(state.teacher.endpoint, state.account.token);
+    let token = await freshIdToken(false);
+    if (!token) token = state.account.token;
+    let pack;
+    try { pack = await api().list(state.teacher.endpoint, token); }
+    catch (e) {
+      const code = e && e.message;
+      if (code === "token" || code === "exp" || code === "aud") throw new Error(lookupErrorText(code) + " Sahifani yangilab, Google hisobini qayta tanlang.");
+      throw e;
+    }
     const n = applyRows(pack);
     if (window.TEACH && window.TEACH.Teacher && window.TEACH.Teacher.auth) window.TEACH.Teacher.render();
     return n;
@@ -939,7 +1086,7 @@
   }
   async function gradeOf(labId) {
     if (!state.account || state.mode !== "student" || !state.student) return null;
-    try { return await api().gradeOf(state.student.endpoint, state.account.token, state.student.code, labId); }
+    try { return await api().gradeOf(state.student.endpoint, (await studentToken(false)) || state.account.token, state.student.code, labId); }
     catch (e) { return null; }
   }
   async function dropGuest(gid) {
@@ -1073,6 +1220,14 @@
     }
     const note = document.getElementById("gNote");
     if (note) note.textContent = noteText();
+    if (note && !document.getElementById("gSyncBar")) {
+      const b = document.createElement("p");
+      b.id = "gSyncBar";
+      b.className = "gnote";
+      b.hidden = true;
+      note.after(b);
+    }
+    paintSync();
     if (state.mode === "guest" && state.guest && state.guest.ism) {
       const g = state.guest;
       const gn = document.getElementById("rn"), gg = document.getElementById("rg"), gi = document.getElementById("ri");
@@ -1105,14 +1260,23 @@
       window.TEACH.Teacher.render = function () { t0(); teacherCard(); };
     }
     window.ELAB_AUTH = {
-      allowJournal, signInMock, signOut, createCode, pushNow, refreshDrive, joinStudent, ensureTeacher, linkExisting, saveMark, saveNote, dropStudent, gradeOf,
+      allowJournal, signInMock, signOut, createCode, pushNow, pushLab, resendAll, syncHtml, refreshDrive, joinStudent, ensureTeacher, linkExisting, saveMark, saveNote, dropStudent, gradeOf,
       joinGuest, pushGuest, dropGuest, moveGuest,
       openGate() { state.mode = null; picking = false; save(state); paint(); },
       get state() { return state; }, mock: MOCK
     };
     if (state.mode === "teacher" && state.account) ensureTeacher();
+    document.addEventListener("click", ev => {
+      const b = ev.target && ev.target.closest && ev.target.closest("[data-gresend]");
+      if (!b) return;
+      b.disabled = true;
+      resendAll(true).catch(e => console.warn(e)).finally(() => { b.disabled = false; paintSync(); });
+    });
+    /* oldin yetmagan natijalar sahifa ochilganda jim qayta yuboriladi */
+    if (state.mode === "student" && state.student && state.account) setTimeout(() => { if (unsent().length) resendAll(false).catch(e => console.warn(e)); }, 1500);
     const start = () => {
       paint();
+      try { prefill(); } catch (e) { }
       try {
         const q = sessionStorage.getItem("elab_cert_q");
         if (q && state.mode === "teacher" && state.account && window.TEACH && window.TEACH.Teacher) window.TEACH.Teacher.open();

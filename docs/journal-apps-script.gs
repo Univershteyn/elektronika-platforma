@@ -15,6 +15,9 @@
  * yozsa, natijasi alohida «Mehmonlar» varag‘iga tushadi (tasdiqlanmagan). Mehmonlar
  * «Jurnal», reyting va sertifikatlarga qo‘shilmaydi. O‘qituvchi mehmonni jurnaldagi
  * Google talabaga biriktirishi mumkin (gmove).
+ * Sertifikat tarixi (2026-12-14): talaba laboratoriyani qayta topshirsa yoki sertifikatni
+ * qayta yuklasa, qator ustiga yoziladi; avvalgi sertifikat raqamlari lab.certHist ga
+ * o‘tkaziladi, shunda eski (haqiqiy) raqam ham tekshiruvda topiladi.
  * Yangilash: kodni almashtiring → Joylashtirish → Joylashtirishlarni boshqarish →
  * qalam → Versiya: «Yangi versiya» → Joylashtirish. /exec manzili o‘zgarmaydi.
  */
@@ -88,6 +91,11 @@ function result_(p) {
     var values = sh.getDataRange().getValues();
     var rowNum = 0;
     for (var i = 1; i < values.length; i++) if (String(values[i][0]) === key) { rowNum = i + 1; break; }
+    if (rowNum) {
+      var prevLab = {};
+      try { prevLab = JSON.parse(values[rowNum - 1][17] || "{}"); } catch (e0) { prevLab = {}; }
+      certHist_(prevLab, lab);
+    }
     var row = [
       key, info.sub, info.email, String(p.ism || ""), String(p.familiya || ""),
       String(p.kurs || ""), String(p.guruh || ""), labId,
@@ -103,6 +111,26 @@ function result_(p) {
     lock.releaseLock();
   }
   return { ok: true, sub: info.sub, lab: labId };
+}
+
+/** Avvalgi sertifikat raqamlarini yangi yozuvning certHist iga qo‘shadi (oxirgi 10 tasi). */
+function certHist_(prev, lab) {
+  if (!prev || !lab) return lab;
+  var seen = {}, out = [];
+  var cur = lab.cert && (typeof lab.cert === "string" ? lab.cert : lab.cert.no);
+  if (cur) seen[cur] = true;
+  function add(c) {
+    if (!c) return;
+    if (typeof c === "string") c = { no: c };
+    if (!c.no || seen[c.no]) return;
+    seen[c.no] = true;
+    out.push(c);
+  }
+  (lab.certHist instanceof Array ? lab.certHist : []).forEach(add);
+  (prev.certHist instanceof Array ? prev.certHist : []).forEach(add);
+  add(prev.cert);
+  if (out.length) lab.certHist = out.slice(-10);
+  return lab;
 }
 
 function getOne_(p) {
