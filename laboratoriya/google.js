@@ -64,7 +64,24 @@
     return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(String(url || "").trim());
   }
 
-  function jsonp(url, params) {
+  /* Sörov fetch bilan ketadi va brauzerdagi Google cookie larini qöşmaydi: bir neçta
+     Google hisobi oçiq bölsa, <script> usulida Google xato sahifa qaytarişi mumkin.
+     fetch ötmasa, eski <script> usuli zaxira böladi. */
+  async function jsonp(url, params) {
+    const q = new URLSearchParams();
+    Object.keys(params || {}).forEach(k => { if (params[k] != null) q.set(k, String(params[k])); });
+    const ctl = new AbortController();
+    let late = false;
+    const timer = setTimeout(() => { late = true; ctl.abort(); }, 25000);
+    try {
+      const r = await fetch(url + (url.indexOf("?") >= 0 ? "&" : "?") + q.toString(), { credentials: "omit", cache: "no-store", signal: ctl.signal });
+      return JSON.parse(await r.text());
+    } catch (e) {
+      if (late) throw new Error("Google javob bermadi");
+    } finally { clearTimeout(timer); }
+    return scriptTag(url, params);
+  }
+  function scriptTag(url, params) {
     return new Promise((resolve, reject) => {
       const cb = "elabCb" + Math.random().toString(36).slice(2, 10);
       const s = document.createElement("script");
@@ -103,14 +120,10 @@
     },
     async register(code, url, token) {
       if (!CFG.registryUrl) throw new Error("Sinf kodi hali ulanmagan. Sayt egasi reestrni qöyadi. Laboratoriya va lokal jurnal işlaydi.");
-      await postPlain(CFG.registryUrl, { action: "register", code: code, url: url, idToken: token });
-      const r = await jsonp(CFG.registryUrl, { action: "lookup", code: code });
-      if (!r || !r.ok) throw new Error("Kod reestrga yozilmadi");
-      return r;
+      return postJson(CFG.registryUrl, { action: "register", code: code, url: url, idToken: token });
     },
     async setup(url, code, token) {
-      await postPlain(url, { action: "setup", code: code, idToken: token, clientId: CFG.clientId });
-      return { ok: true };
+      return postJson(url, { action: "setup", code: code, idToken: token, clientId: CFG.clientId });
     },
     async result(url, body) {
       await postPlain(url, body);
@@ -804,11 +817,53 @@
     const code = makeCode();
     const endpoint = MOCK ? ("mock://" + code) : String(url || "").trim();
     if (!MOCK && !validExec(endpoint)) throw new Error("Manzil https://script.google.com/macros/s/…/exec bölişi kerak");
-    await api().setup(endpoint, code, state.account.token);
-    await api().register(code, endpoint, state.account.token);
+    const token = await teacherToken();
+    const set = await api().setup(endpoint, code, token).catch(() => null);
+    /* Skript aniq rad etdi: heç narsa özgarmadi, eski kod işlayveradi. */
+    if (set && set.ok === false) throw new Error(codeErrorText(set.error));
+    let reg = null;
+    if (set) reg = await api().register(code, endpoint, token).catch(() => null);
+    if (!reg || reg.ok === false) {
+      const real = await syncCode(token);
+      if (real !== code) {
+        const why = reg && reg.error ? codeErrorText(reg.error) : "Google bilan aloqa uzildi.";
+        if (real) throw new Error("Yangi kod yozilmadi: " + why + " Amaldagi kod: " + real + ".");
+        throw new Error(why + (state.codeCheck ? " Sahifani yangilab, kodni qayta tekşiring." : ""));
+      }
+    }
+    state.codeCheck = false;
     state.teacher = { code: code, endpoint: endpoint, linked: true };
     save(state);
     return code;
+  }
+  async function teacherToken() {
+    let token = await freshIdToken(false);
+    if (!token && state.account && !tokenStale(state.account.token)) token = state.account.token;
+    if (!token) throw new Error(lookupErrorText("exp") + " Sahifani yangilab, Google bilan qayta kiring.");
+    return token;
+  }
+  function codeErrorText(code) {
+    if (code === "token" || code === "exp" || code === "aud") return lookupErrorText(code);
+    if (code === "owner") return "Bu jurnal boşqa Google hisobiga tegişli.";
+    if (code === "taken") return "Bu kod band. Qayta urinib köring.";
+    return "Google skripti rad etdi (" + (code || "javob") + ").";
+  }
+  /* Kod almaşişi yarim yölda uzilsa: haqiqiy kod — reestrdagisi. Jurnal skriptiga ham
+     öşa kod yoziladi, aks holda talabalar natijasi qabul qilinmaydi. */
+  async function syncCode(token) {
+    state.codeCheck = true;
+    save(state);
+    let rec = null;
+    try { rec = await api().teacher(token); } catch (e) { return ""; }
+    if (rec && rec.error === "none") { state.codeCheck = false; save(state); return ""; }
+    if (!rec || !rec.ok || !rec.code || !rec.url) return "";
+    state.teacher = { code: rec.code, endpoint: rec.url, linked: true };
+    save(state);
+    try {
+      const set = await api().setup(rec.url, rec.code, token);
+      if (set && set.ok) { state.codeCheck = false; save(state); }
+    } catch (e) { }
+    return rec.code;
   }
 
   function linkText(error) {
@@ -851,6 +906,7 @@
         state.lookup = { status: "ok", error: "" };
         state.syncMsg = "";
         save(state);
+        if (state.codeCheck) { const tok = await freshIdToken(false); if (tok) await syncCode(tok); }
         try { await refreshDrive(); } catch (e) { state.syncMsg = e.message || "Jadval yangilanmadi"; save(state); }
         return state.teacher;
       }
@@ -1216,19 +1272,25 @@
     };
     const pull = document.getElementById("gPull");
     if (pull) pull.onclick = async () => {
+      document.getElementById("gDriveMsg").textContent = "Yangilanmoqda…";
+      try { const n = await refreshDrive(); state.syncMsg = n + " ta talaba yozuvi olindi"; }
+      catch (e) { state.syncMsg = e.message || "Xato"; }
+      save(state);
+      /* refreshDrive panelni qayta çizadi, şuning uçun xabar yangi elementga yoziladi. */
       const msg = document.getElementById("gDriveMsg");
-      try { const n = await refreshDrive(); msg.textContent = n + " ta yozuv olindi"; }
-      catch (e) { msg.textContent = e.message || "Xato"; }
+      if (msg) msg.textContent = state.syncMsg;
     };
     const newer = document.getElementById("gNew");
     if (newer) newer.onclick = async () => {
       const msg = document.getElementById("gDriveMsg");
       msg.textContent = "Yangi kod yozilmoqda…";
+      newer.disabled = true;
       try {
         const code = await createCode(state.teacher.endpoint);
-        msg.textContent = "Yangi kod: " + code + ". Eski kod endi işlamaydi.";
-        window.TEACH.Teacher.render();
-      } catch (e) { msg.textContent = e.message || "Xato"; }
+        state.syncMsg = "Yangi kod: " + code + ". Eski kod endi işlamaydi.";
+      } catch (e) { state.syncMsg = e.message || "Xato"; }
+      save(state);
+      window.TEACH.Teacher.render();
     };
   }
 
