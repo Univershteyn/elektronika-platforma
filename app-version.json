@@ -1,18 +1,18 @@
 {
-  "version": "1.7.0",
-  "date": "2026-12-07",
+  "version": "1.8.0",
+  "date": "2026-12-26",
   "notes": [
-    "Yangi özbek alifbosi",
-    "Mustaqil taʼlim va oraliq yozma avtomatik baholanadi",
-    "Glossariy: animatsiyalar va «Batafsil» izohlar",
-    "Adabiyotlar: muallif rasmlari va kitob mazmuni"
+    "Baholar jurnali yangilandi: filtrlar, bilim va könikma darajasi, zaif bosqiçlar",
+    "Jurnal bitta Excel faylga yuklab olinadi",
+    "Reyting adolatliroq: guruhda boşlangan işlar soni hisobga olinadi",
+    "Top 10 talik röyxati va bayramona effektlar"
   ],
   "android": {
-    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.7.0/elektronika-platforma.apk",
-    "sha256": "679df70a62625b2117df7916bbc9ec08ddc105457ae5fe13a2c51eb5ccb54c54"
+    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.8.0/elektronika-platforma.apk",
+    "sha256": "939bb00a62cfc02586e09f5d08e5b0d9e824e6b8cf59bbe28c121e4b945db69f"
   },
   "windows": {
-    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.7.0/elektronika-platforma.exe",
-    "sha256": "4f1cad3d4c35ba6567340bea557ca788f1c33cd24479f315a61be58e770b26a0"
+    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.8.0/elektronika-platforma.exe",
+    "sha256": "3b31810319b3213b6b7aecae2fcb23ac94ec4f3508fc582832bb809fcf742b8e"
   }
 }

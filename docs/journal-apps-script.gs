@@ -18,6 +18,9 @@
  * Sertifikat tarixi (2026-12-14): talaba laboratoriyani qayta topshirsa yoki sertifikatni
  * qayta yuklasa, qator ustiga yoziladi; avvalgi sertifikat raqamlari lab.certHist ga
  * o‘tkaziladi, shunda eski (haqiqiy) raqam ham tekshiruvda topiladi.
+ * 4-versiya (2026-12-26): reyting oʻrtachasi topshirilgan ishlar soniga emas, guruhda
+ * boshlangan ishlar soniga boʻlinadi (rankList_) — kam ish bilan 1-oʻrin olib boʻlmaydi;
+ * reyting oynasi uchun top-10 qaytariladi.
  * Yangilash: kodni almashtiring → Joylashtirish → Joylashtirishlarni boshqarish →
  * qalam → Versiya: «Yangi versiya» → Joylashtirish. /exec manzili o‘zgarmaydi.
  */
@@ -43,7 +46,7 @@ function handle_(q, body) {
     if (action === "mark") return mark_(p);
     if (action === "note") return note_(p);
     if (action === "drop") return drop_(p);
-    if (action === "version") return { ok: true, v: 3, guest: 1 };
+    if (action === "version") return { ok: true, v: 4, guest: 1 };
     if (action === "guest") return guest_(p);
     if (action === "gget") return gGet_(p);
     if (action === "gdrop") return gDrop_(p);
@@ -600,25 +603,98 @@ function mine_(p) {
   return { ok: true, labs: labs };
 }
 
-/**
- * Reyting: har talabaning jurnaldagi barcha baholari (laboratoriyalar — o‘qituvchi
- * o‘zgartirgani bilan, nazorat testlari — har mavzuning eng yaxshisi) o‘rtachasi.
- * Teng bo‘lsa — baholar soni, keyin o‘rtacha ball. Email boshqalarga berilmaydi.
+/* ───────────── Reyting (4-versiya) ─────────────
+ * O‘rtacha = talabaning baholari yig‘indisi / guruhida boshlangan ishlar soni. Guruhda kamida
+ * bitta talaba baho olgan ish «boshlangan»; topshirilmagani 0 bo‘lib kiradi. Topshirilgan, lekin
+ * o‘qituvchi hali tekshirmagan yozma ish o‘sha talabaning hisobiga kirmaydi.
+ * Laboratoriya bahosi — o‘qituvchi o‘zgartirgani bilan, nazorat — har mavzuning eng yaxshisi.
+ * Teng bo‘lsa — baholar soni, keyin o‘rtacha ball; hammasi teng bo‘lsa o‘rin bitta.
+ * Ilovadagi src/lib/journal/ranking.ts bilan bir xil bo‘lishi kerak (tests/journal.test.ts).
  */
+var RANK_GROUP_MIN_ = 3;
+/** Reyting oynasida 1–10-o‘rinlar; o‘rin bo‘lishilganda ko‘pi bilan 15 talaba. */
+var RANK_TOP_ = 10;
+var RANK_TOP_MAX_ = 15;
+
+/** Hammadan kutiladigan ishlar: 14 laboratoriya, 12 mavzu testi, oraliq, yakuniy. */
+function rankWork_(id) {
+  var m = /^(lab|lecture)-(\d+)$/.exec(id);
+  if (m) return Number(m[2]) >= 1 && Number(m[2]) <= (m[1] === "lab" ? 14 : 12);
+  return id === "oraliq-yozma" || id === "yakuniy";
+}
+
+/** «1», «1-guruh», «1 guruh» — bitta guruh. Guruhi yozilmagan bo‘lsa — bo‘sh matn. */
+function rankGroup_(kurs, guruh) {
+  var g = String(guruh || "").trim().toLowerCase().replace(/[-\s]*(guruh|группа|group)$/, "").trim();
+  var k = String(kurs || "").trim().toLowerCase().replace(/[-\s]*(kurs|курс|course)$/, "").trim();
+  return g ? k + "|" + g : "";
+}
+
+function rankPending_(json) {
+  var m = /@@(?:yakuniy|oraliq)@@([\s\S]+)$/.exec(String(json.topic_title || ""));
+  if (!m) return false;
+  try { return JSON.parse(m[1]).status !== "graded"; } catch (e) { return false; }
+}
+
+/** people: [{sub, name, avatar, kurs, guruh, marks: {ish: baho}, pending: {ish: true}, scores: []}], members: [{sub, kurs, guruh}] */
+function rankList_(people, members) {
+  var groups = {};
+  function group(x) {
+    var key = rankGroup_(x.kurs, x.guruh);
+    return groups[key] || (groups[key] = { key: key, subs: {}, works: {} });
+  }
+  members.forEach(function (x) { group(x).subs[x.sub] = true; });
+  people.forEach(function (x) {
+    var g = group(x);
+    g.subs[x.sub] = true;
+    Object.keys(x.marks).forEach(function (id) { if (rankWork_(id)) g.works[id] = true; });
+  });
+  function full(g) { return g.key !== "" && Object.keys(g.subs).length >= RANK_GROUP_MIN_; }
+  var all = Object.keys(groups).map(function (k) { return groups[k]; });
+  var big = all.filter(full);
+  var most = {};
+  (big.length ? big : all).forEach(function (g) {
+    if (Object.keys(g.works).length > Object.keys(most).length) most = g.works;
+  });
+  var list = people.map(function (x) {
+    var g = group(x);
+    var base = full(g) ? g.works : most;
+    var own = Object.keys(x.marks);
+    var expected = own.length;
+    Object.keys(base).forEach(function (id) { if (!x.marks[id] && !x.pending[id]) expected++; });
+    var sum = 0;
+    own.forEach(function (id) { sum += x.marks[id]; });
+    var ssum = 0;
+    x.scores.forEach(function (s) { ssum += s; });
+    return {
+      sub: x.sub, name: x.name, avatar: x.avatar, kurs: x.kurs, guruh: x.guruh,
+      avg: expected ? Math.round(sum / expected * 100) / 100 : 0, count: own.length, expected: expected,
+      score: x.scores.length ? Math.round(ssum / x.scores.length * 10) / 10 : 0
+    };
+  }).filter(function (x) { return x.count > 0; });
+  list.sort(function (a, b) { return b.avg - a.avg || b.count - a.count || b.score - a.score || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); });
+  list.forEach(function (x, i) {
+    var p = list[i - 1];
+    x.rank = p && p.avg === x.avg && p.count === x.count && p.score === x.score ? p.rank : i + 1;
+  });
+  return list;
+}
+
+/** Top-10 (teng o‘rindagilar bilan birga) va so‘ragan talabaning o‘rni. Email boshqalarga berilmaydi. */
 function top_(p) {
   var w = who_(p);
   var people = {};
-  function person(sub) { return people[sub] || (people[sub] = { sub: sub, marks: [], scores: [], name: "", kurs: "", guruh: "" }); }
+  function person(sub) { return people[sub] || (people[sub] = { sub: sub, marks: {}, pending: {}, scores: [], name: "", kurs: "", guruh: "" }); }
   var values = sheet_().getDataRange().getValues();
   for (var i = 1; i < values.length; i++) {
     var sub = String(values[i][1] || "");
-    if (!sub) continue;
+    if (!sub || sub === w.teacherSub) continue;
     var lab = {};
     try { lab = JSON.parse(values[i][17] || "{}"); } catch (e) { lab = {}; }
     var pt = labPoint_(lab, values[i]);
     if (!pt) continue;
     var who = person(sub);
-    who.marks.push(pt);
+    who.marks["lab-" + Number(values[i][7])] = pt;
     if (values[i][9] !== "") who.scores.push(Number(values[i][9]) || 0);
     if (!who.name) who.name = (String(values[i][4] || "") + " " + String(values[i][3] || "")).trim();
     who.kurs = who.kurs || String(values[i][5] || "");
@@ -634,35 +710,33 @@ function top_(p) {
     if (!(Number(json.total_questions) > 0) || !(g >= 2 && g <= 5)) return;
     var sub = String(json.user_id || rec.owner || "");
     if (!sub || sub === w.teacherSub) return;
+    if (rankPending_(json)) { person(sub).pending[topic] = true; return; }
     var key = sub + "|" + topic;
     var pct = Number(json.percentage) || 0;
-    if (!best[key] || g > best[key].g || (g === best[key].g && pct > best[key].pct)) best[key] = { sub: sub, g: g, pct: pct, name: String(json.student_name || "") };
+    if (!best[key] || g > best[key].g || (g === best[key].g && pct > best[key].pct)) best[key] = { sub: sub, topic: topic, g: g, pct: pct, name: String(json.student_name || "") };
   });
   Object.keys(best).forEach(function (k) {
     var b = best[k];
     var who = person(b.sub);
-    who.marks.push(b.g);
+    who.marks[b.topic] = b.g;
     who.scores.push(b.pct);
     if (!who.name) who.name = b.name;
   });
   var prof = profiles_();
-  var list = Object.keys(people).map(function (sub) {
+  var list = rankList_(Object.keys(people).map(function (sub) {
     var x = people[sub];
-    var sum = 0;
-    x.marks.forEach(function (m) { sum += m; });
-    var ssum = 0;
-    x.scores.forEach(function (m) { ssum += m; });
     var pr = prof[sub] || {};
-    var name = ((pr.familiya || "") + " " + (pr.ism || "")).trim() || x.name || "Talaba";
-    return { sub: sub, name: name, avatar: pr.avatar || "", kurs: pr.kurs || x.kurs, guruh: pr.guruh || x.guruh, avg: Math.round(sum / x.marks.length * 100) / 100, count: x.marks.length, score: x.scores.length ? Math.round(ssum / x.scores.length * 10) / 10 : 0 };
-  }).filter(function (x) { return x.count > 0; });
-  list.sort(function (a, b) { return b.avg - a.avg || b.count - a.count || b.score - a.score || (a.name < b.name ? -1 : 1); });
+    x.name = ((pr.familiya || "") + " " + (pr.ism || "")).trim() || x.name || "Talaba";
+    x.avatar = pr.avatar || "";
+    x.kurs = pr.kurs || x.kurs;
+    x.guruh = pr.guruh || x.guruh;
+    return x;
+  }), Object.keys(prof).map(function (sub) { return { sub: sub, kurs: prof[sub].kurs, guruh: prof[sub].guruh }; }));
   var me = null;
-  for (var r = 0; r < list.length; r++) {
-    list[r].rank = r + 1;
-    if (list[r].sub === w.info.sub) me = { rank: r + 1, avg: list[r].avg, count: list[r].count };
-  }
-  var top = list.slice(0, 3).map(function (x) { return { rank: x.rank, name: x.name, avatar: x.avatar, kurs: x.kurs, guruh: x.guruh, avg: x.avg, count: x.count, score: x.score, me: x.sub === w.info.sub }; });
+  list.forEach(function (x) { if (x.sub === w.info.sub) me = { rank: x.rank, avg: x.avg, count: x.count, expected: x.expected }; });
+  var top = list.filter(function (x) { return x.rank <= RANK_TOP_; }).slice(0, RANK_TOP_MAX_).map(function (x) {
+    return { rank: x.rank, name: x.name, avatar: x.avatar, kurs: x.kurs, guruh: x.guruh, avg: x.avg, count: x.count, expected: x.expected, score: x.score, me: x.sub === w.info.sub };
+  });
   return { ok: true, top: top, me: me, total: list.length };
 }
 
