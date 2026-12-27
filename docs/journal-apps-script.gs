@@ -21,6 +21,9 @@
  * 4-versiya (2026-12-26): reyting oʻrtachasi topshirilgan ishlar soniga emas, guruhda
  * boshlangan ishlar soniga boʻlinadi (rankList_) — kam ish bilan 1-oʻrin olib boʻlmaydi;
  * reyting oynasi uchun top-10 qaytariladi.
+ * 5-versiya (2026-12-27): «Yangi semestr» — eski jurnal varaqlari yopiladi (nomiga semestr
+ * qo‘shiladi, hech narsa o‘chirilmaydi), yangi guruh uchun bo‘sh jurnal va yangi kod ochiladi.
+ * Yopilgan semestr faqat o‘qiladi. Eski kod bilan yangi jurnalga yozib bo‘lmaydi.
  * Yangilash: kodni almashtiring → Joylashtirish → Joylashtirishlarni boshqarish →
  * qalam → Versiya: «Yangi versiya» → Joylashtirish. /exec manzili o‘zgarmaydi.
  */
@@ -37,6 +40,8 @@ function handle_(q, body) {
   var p = body || {};
   Object.keys(q || {}).forEach(function (k) { if (p[k] == null) p[k] = q[k]; });
   var action = String(p.action || "");
+  ARCH_ = null;
+  PROPS_ = null;
   try {
     if (action === "setup") return setup_(p);
     if (action === "result") return result_(p);
@@ -46,7 +51,7 @@ function handle_(q, body) {
     if (action === "mark") return mark_(p);
     if (action === "note") return note_(p);
     if (action === "drop") return drop_(p);
-    if (action === "version") return { ok: true, v: 4, guest: 1 };
+    if (action === "version") return { ok: true, v: 5, guest: 1, term: term_() };
     if (action === "guest") return guest_(p);
     if (action === "gget") return gGet_(p);
     if (action === "gdrop") return gDrop_(p);
@@ -58,17 +63,22 @@ function handle_(q, body) {
     if (action === "profile") return profile_(p);
     if (action === "mine") return mine_(p);
     if (action === "top") return top_(p);
+    if (action === "newterm") return newTerm_(p);
+    if (action === "undoterm") return undoTerm_(p);
     return { ok: false, error: "action" };
   } catch (err) {
-    return { ok: false, error: String(err && err.message || err) };
+    var bad = { ok: false, error: String(err && err.message || err) };
+    if (err && err.closed) bad.closed = err.closed;
+    if (err && err.term != null) bad.term = err.term;
+    return bad;
   }
 }
 
 function setup_(p) {
   var info = verify_(p.idToken, p.clientId);
   var code = norm_(p.code);
-  if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error("code");
-  var props = PropertiesService.getScriptProperties();
+  if (!/^[A-Z0-9]{6}$/.test(code) || archByCode_(code)) throw new Error("code");
+  var props = props_();
   var owner = props.getProperty("TEACHER_EMAIL");
   if (owner && owner !== info.email) throw new Error("owner");
   props.setProperty("CLIENT_ID", String(p.clientId || ""));
@@ -80,15 +90,17 @@ function setup_(p) {
 }
 
 function result_(p) {
-  var props = PropertiesService.getScriptProperties();
+  var props = props_();
   var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
-  if (norm_(p.code) !== props.getProperty("CODE")) throw new Error("code");
+  if (norm_(p.code) !== props.getProperty("CODE")) throw badCode_(p.code);
   var lab = p.lab || {};
   var labId = Number(lab.id);
   if (!labId) throw new Error("lab");
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    recheck_(p, false);
+    if (staleWork_(info.sub, lab.t0 || lab.t1)) throw new Error("old");
     var sh = sheet_();
     var key = info.sub + "|" + labId;
     var values = sh.getDataRange().getValues();
@@ -157,9 +169,9 @@ function certHist_(prev, lab) {
 }
 
 function getOne_(p) {
-  var props = PropertiesService.getScriptProperties();
+  var props = props_();
   var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
-  if (norm_(p.code) !== props.getProperty("CODE")) throw new Error("code");
+  if (norm_(p.code) !== props.getProperty("CODE")) throw badCode_(p.code);
   var key = info.sub + "|" + Number(p.lab);
   var values = sheet_().getDataRange().getValues();
   for (var i = 1; i < values.length; i++) {
@@ -175,9 +187,10 @@ function getOne_(p) {
 }
 
 function list_(p) {
-  var props = PropertiesService.getScriptProperties();
+  var props = props_();
   var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
   if (info.email !== props.getProperty("TEACHER_EMAIL") && info.sub !== props.getProperty("TEACHER_SUB")) throw new Error("teacher");
+  if (p.arch) openArch_(p.arch);
   var values = sheet_().getDataRange().getValues();
   var rows = [];
   for (var i = 1; i < values.length; i++) {
@@ -188,14 +201,16 @@ function list_(p) {
       kurs: values[i][5], guruh: values[i][6], lab: lab
     });
   }
-  return { ok: true, rows: rows, marks: true, notes: notes_(), guests: guestRows_() };
+  var res = { ok: true, rows: rows, marks: true, notes: notes_(), guests: guestRows_(), term: ARCH_ ? ARCH_.term : term_(), code: props.getProperty("CODE"), terms: terms_() };
+  if (ARCH_) res.arch = ARCH_.id;
+  return res;
 }
 
 /** Reestr egalikni shu bilan tekshiradi. Token shart emas: skript o‘qituvchi nomidan ishlaydi. */
 function whoami_() {
   var email = "";
   try { email = Session.getEffectiveUser().getEmail() || ""; } catch (e) { email = ""; }
-  if (!email) email = PropertiesService.getScriptProperties().getProperty("TEACHER_EMAIL") || "";
+  if (!email) email = props_().getProperty("TEACHER_EMAIL") || "";
   if (!email) return { ok: false, error: "whoami" };
   return { ok: true, email: email };
 }
@@ -204,10 +219,17 @@ function teacherOk_(info, props) {
   return info.email === props.getProperty("TEACHER_EMAIL") || info.sub === props.getProperty("TEACHER_SUB");
 }
 
-function mark_(p) {
-  var props = PropertiesService.getScriptProperties();
+/** O‘qituvchi yozuvi: yopilgan semestr o‘zgarmaydi; eski semestrda ochiq qolgan oyna yangi jurnalga yozmaydi. */
+function teacherWrite_(p) {
+  var props = props_();
   var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
   if (!teacherOk_(info, props)) throw new Error("teacher");
+  if (p.arch) throw closed_(openArch_(p.arch));
+  termOk_(p, props);
+}
+
+function mark_(p) {
+  teacherWrite_(p);
   var sub = String(p.sub || "");
   var labId = Number(p.lab);
   if (!sub || !labId) throw new Error("lab");
@@ -234,9 +256,7 @@ function mark_(p) {
 }
 
 function note_(p) {
-  var props = PropertiesService.getScriptProperties();
-  var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
-  if (!teacherOk_(info, props)) throw new Error("teacher");
+  teacherWrite_(p);
   var sub = String(p.sub || "");
   if (!sub) throw new Error("sub");
   var text = String(p.note || "").slice(0, 2000);
@@ -253,9 +273,7 @@ function note_(p) {
 }
 
 function drop_(p) {
-  var props = PropertiesService.getScriptProperties();
-  var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
-  if (!teacherOk_(info, props)) throw new Error("teacher");
+  teacherWrite_(p);
   var sub = String(p.sub || "");
   if (!sub) throw new Error("sub");
   var sh = sheet_();
@@ -280,10 +298,10 @@ function notes_() {
 }
 
 function noteSheet_() {
-  var ss = SpreadsheetApp.getActive();
-  var sh = ss.getSheetByName("Izoh");
+  var sh = tab_("Izoh");
+  if (ARCH_) return sh || NO_TAB_;
   if (!sh) {
-    sh = ss.insertSheet("Izoh");
+    sh = addTab_("Izoh");
     sh.appendRow(["sub", "note", "updated"]);
   }
   if (sh.getLastRow() < 1) sh.appendRow(["sub", "note", "updated"]);
@@ -303,9 +321,9 @@ function verify_(idToken, clientId) {
 }
 
 function sheet_() {
-  var ss = SpreadsheetApp.getActive();
-  var sh = ss.getSheetByName("Jurnal");
-  if (!sh) sh = ss.insertSheet("Jurnal");
+  var sh = tab_("Jurnal");
+  if (ARCH_) return sh || NO_TAB_;
+  if (!sh) sh = addTab_("Jurnal");
   var want = ["key", "sub", "email", "ism", "familiya", "kurs", "guruh", "lab", "updated", "score", "grade", "step", "done", "pre", "post", "calc", "concl", "labJson", "gradeWord", "criteria", "gradeOverride", "gradeAuto"];
   if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, want.length).setValues([want]);
   else {
@@ -340,18 +358,24 @@ var T_HEAD_ = ["table", "id", "owner", "created", "updated", "parts"];
 var T_CHUNK_ = 45000;
 
 function tSheet_() {
-  var ss = SpreadsheetApp.getActive();
-  var sh = ss.getSheetByName("Nazorat");
-  if (!sh) sh = ss.insertSheet("Nazorat");
+  var sh = tab_("Nazorat");
+  if (ARCH_) return sh || NO_TAB_;
+  if (!sh) sh = addTab_("Nazorat");
   if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, T_HEAD_.length + 1).setValues([T_HEAD_.concat(["json"])]);
   return sh;
 }
 
-function who_(p) {
-  var props = PropertiesService.getScriptProperties();
+function who_(p, write) {
+  var props = props_();
   var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
   var teacher = teacherOk_(info, props);
-  if (!teacher && norm_(p.code) !== props.getProperty("CODE")) throw new Error("code");
+  if (teacher) {
+    if (p.arch) openArch_(p.arch);
+  } else if (norm_(p.code) !== props.getProperty("CODE")) {
+    ARCH_ = archByCode_(p.code);
+    if (!ARCH_) throw new Error("code");
+  }
+  if (write && ARCH_) throw closed_(ARCH_);
   return { info: info, teacher: teacher, teacherSub: String(props.getProperty("TEACHER_SUB") || "") };
 }
 
@@ -420,7 +444,9 @@ function tList_(p) {
     json.created_at = rec.created;
     rows.push(light ? { id: rec.id, created_at: rec.created, user_id: json.user_id || null } : json);
   });
-  return { ok: true, rows: rows, now: new Date().toISOString() };
+  var res = { ok: true, rows: rows, now: new Date().toISOString(), term: ARCH_ ? ARCH_.term : term_() };
+  if (ARCH_ && !w.teacher) res.closed = ARCH_.label;
+  return res;
 }
 
 /** 3-versiya: oʻqituvchi tuzgan roʻyxat (kind=roster) boʻyicha talaba aʼzo boʻlgan brigadalar. */
@@ -440,7 +466,7 @@ function myBrigades_(all, w) {
 }
 
 function tPut_(p) {
-  var w = who_(p);
+  var w = who_(p, true);
   var table = tTable_(p.table);
   var list = p.rows;
   if (typeof list === "string") { try { list = JSON.parse(list); } catch (e) { list = []; } }
@@ -449,14 +475,16 @@ function tPut_(p) {
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
+    recheck_(p, w.teacher);
     var sh = tSheet_();
     var all = tAll_(sh);
     var index = {};
     all.forEach(function (rec) { if (rec.table === table) index[rec.id] = rec; });
     for (var a = 0; a < list.length; a++) {
       var id0 = String(list[a] && list[a].id || "");
-      if (!id0 || id0.length > 200) throw new Error("id");
       var prev0 = index[id0];
+      if (!id0 || id0.length > 200) throw new Error("id");
+      if (!prev0 && staleWork_(w.teacher ? String(list[a].user_id || "") : w.info.sub, rowTime_(list[a]))) throw new Error("old");
       if (prev0 && insert) return { ok: false, error: "dup", code: "23505" };
       if (prev0 && !w.teacher && prev0.owner !== w.info.sub) return { ok: false, error: "owner", code: "42501" };
     }
@@ -480,7 +508,7 @@ function tPut_(p) {
 }
 
 function tPatch_(p) {
-  var w = who_(p);
+  var w = who_(p, true);
   var table = tTable_(p.table);
   var patch = p.patch;
   if (typeof patch === "string") { try { patch = JSON.parse(patch); } catch (e) { patch = {}; } }
@@ -489,6 +517,7 @@ function tPatch_(p) {
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
+    recheck_(p, w.teacher);
     var sh = tSheet_();
     var saved = [];
     tAll_(sh).forEach(function (rec) {
@@ -509,13 +538,14 @@ function tPatch_(p) {
 }
 
 function tDel_(p) {
-  var w = who_(p);
+  var w = who_(p, true);
   var table = tTable_(p.table);
   var ids = {};
   String(p.ids || "").split(",").forEach(function (x) { if (x) ids[x] = 1; });
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
+    recheck_(p, w.teacher);
     var sh = tSheet_();
     var all = tAll_(sh);
     var n = 0;
@@ -539,9 +569,9 @@ function tDel_(p) {
 /* ───────────── 2-versiya: profil, o‘z baholari, reyting ───────────── */
 
 function profSheet_() {
-  var ss = SpreadsheetApp.getActive();
-  var sh = ss.getSheetByName("Talabalar");
-  if (!sh) sh = ss.insertSheet("Talabalar");
+  var sh = tab_("Talabalar");
+  if (ARCH_) return sh || NO_TAB_;
+  if (!sh) sh = addTab_("Talabalar");
   if (sh.getLastRow() < 1) sh.appendRow(["sub", "email", "ism", "familiya", "kurs", "guruh", "avatar", "updated"]);
   return sh;
 }
@@ -557,13 +587,14 @@ function profiles_() {
 }
 
 function profile_(p) {
-  var w = who_(p);
+  var w = who_(p, true);
   var sub = w.info.sub;
   var avatar = String(p.avatar || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 24);
   var row = [sub, w.info.email, String(p.ism || "").slice(0, 60), String(p.familiya || "").slice(0, 60), String(p.kurs || "").slice(0, 4), String(p.guruh || "").slice(0, 10), avatar, new Date().toISOString()];
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    recheck_(p, w.teacher);
     var sh = profSheet_();
     var values = sh.getDataRange().getValues();
     for (var i = 1; i < values.length; i++) {
@@ -749,9 +780,9 @@ var G_HEAD_ = ["key", "gid", "ism", "familiya", "kurs", "guruh", "lab", "updated
 var G_MAX_ROWS_ = 3000;
 
 function gSheet_() {
-  var ss = SpreadsheetApp.getActive();
-  var sh = ss.getSheetByName("Mehmonlar");
-  if (!sh) sh = ss.insertSheet("Mehmonlar");
+  var sh = tab_("Mehmonlar");
+  if (ARCH_) return sh || NO_TAB_;
+  if (!sh) sh = addTab_("Mehmonlar");
   if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, G_HEAD_.length).setValues([G_HEAD_]);
   return sh;
 }
@@ -763,8 +794,8 @@ function gid_(v) {
 }
 
 function guest_(p) {
-  var props = PropertiesService.getScriptProperties();
-  if (!props.getProperty("CODE") || norm_(p.code) !== props.getProperty("CODE")) throw new Error("code");
+  var props = props_();
+  if (!props.getProperty("CODE") || norm_(p.code) !== props.getProperty("CODE")) throw badCode_(p.code);
   var gid = gid_(p.gid);
   var lab = p.lab;
   if (typeof lab === "string") { try { lab = JSON.parse(lab); } catch (e) { lab = null; } }
@@ -788,6 +819,7 @@ function guest_(p) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    recheck_(p, false);
     var sh = gSheet_();
     var values = sh.getDataRange().getValues();
     for (var i = 1; i < values.length; i++) {
@@ -802,8 +834,8 @@ function guest_(p) {
 }
 
 function gGet_(p) {
-  var props = PropertiesService.getScriptProperties();
-  if (!props.getProperty("CODE") || norm_(p.code) !== props.getProperty("CODE")) throw new Error("code");
+  var props = props_();
+  if (!props.getProperty("CODE") || norm_(p.code) !== props.getProperty("CODE")) throw badCode_(p.code);
   var key = gid_(p.gid) + "|" + Number(p.lab);
   var values = gSheet_().getDataRange().getValues();
   for (var i = 1; i < values.length; i++) {
@@ -813,8 +845,7 @@ function gGet_(p) {
 }
 
 function guestRows_() {
-  var ss = SpreadsheetApp.getActive();
-  var sh = ss.getSheetByName("Mehmonlar");
+  var sh = tab_("Mehmonlar");
   if (!sh) return [];
   var values = sh.getDataRange().getValues();
   var rows = [];
@@ -829,13 +860,12 @@ function guestRows_() {
 }
 
 function gDrop_(p) {
-  var props = PropertiesService.getScriptProperties();
-  var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
-  if (!teacherOk_(info, props)) throw new Error("teacher");
+  teacherWrite_(p);
   var gid = gid_(p.gid);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    recheck_(p, true);
     var sh = gSheet_();
     var values = sh.getDataRange().getValues();
     var n = 0;
@@ -850,15 +880,14 @@ function gDrop_(p) {
 
 /** Mehmon natijalarini jurnaldagi Google talabaga ko‘chiradi. Talabada bor laboratoriya ustiga yozilmaydi. */
 function gMove_(p) {
-  var props = PropertiesService.getScriptProperties();
-  var info = verify_(p.idToken, props.getProperty("CLIENT_ID"));
-  if (!teacherOk_(info, props)) throw new Error("teacher");
+  teacherWrite_(p);
   var gid = gid_(p.gid);
   var sub = String(p.sub || "");
   if (!sub) throw new Error("sub");
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
+    recheck_(p, true);
     var js = sheet_();
     var jv = js.getDataRange().getValues();
     var who = null;
@@ -898,5 +927,231 @@ function gMove_(p) {
     return { ok: true, moved: moved, skipped: skipped };
   } finally {
     lock.releaseLock();
+  }
+}
+
+/* ───────────── 5-versiya: yangi semestr va yopilgan jurnallar ─────────────
+ * Semestr yopilganda beshta varaq («Jurnal», «Nazorat», «Izoh», «Talabalar», «Mehmonlar»)
+ * o‘z joyida qoladi, faqat nomiga semestr qo‘shiladi: «Jurnal · 2026–2027, 1-semestr».
+ * Qaysi varaq qaysi semestrniki ekani nomidan emas, Google bergan varaq raqamidan (tabs)
+ * bilinadi: nomi o‘zgartirilsa ham adashmaydi. Avval ro‘yxat (ARCHIVES, TERM, CODE) bitta
+ * amal bilan yoziladi, varaq nomlari keyin almashadi. Google yarim yo‘lda uzilib qolsa,
+ * keyingi so‘rovda tab_ ishni tugatadi, eski varaqqa yangi natija yozilmaydi.
+ * TERM — hozirgi semestr belgisi: "" (birinchi) yoki "T" + ochilgan vaqti (36 lik sanoqda).
+ */
+var TABS_ = ["Jurnal", "Nazorat", "Izoh", "Talabalar", "Mehmonlar"];
+var NO_TAB_ = { getDataRange: function () { return { getValues: function () { return [[]]; } }; }, getLastRow: function () { return 0; } };
+/** Shu so‘rovda o‘qilayotgan yopilgan semestr (null — hozirgi jurnal). */
+var ARCH_ = null;
+var PROPS_ = null;
+/** Qurilma soati biroz orqada bo‘lsa, yangi ish eski deb hisoblanmasin. */
+var CLOCK_SLACK_ = 10 * 60 * 1000;
+
+function term_() { return String(props_().getProperty("TERM") || ""); }
+function termStart_() { var t = term_(); return t ? parseInt(t.substring(1), 36) || 0 : 0; }
+
+/** Skript sozlamalari bitta so‘rovda bir marta o‘qiladi (Google kunlik o‘qish sonini cheklaydi). */
+function props_() {
+  if (PROPS_) return PROPS_;
+  var store = PropertiesService.getScriptProperties();
+  var map = store.getProperties() || {};
+  function put(o) { Object.keys(o).forEach(function (k) { map[k] = String(o[k]); }); }
+  PROPS_ = {
+    getProperty: function (k) { return map[k] == null ? null : map[k]; },
+    setProperty: function (k, v) { var o = {}; o[k] = v; store.setProperty(k, String(v)); put(o); },
+    setProperties: function (o) { store.setProperties(o); put(o); }
+  };
+  return PROPS_;
+}
+function archives_() { return JSON.parse(props_().getProperty("ARCHIVES") || "[]"); }
+function archByCode_(code) {
+  code = norm_(code);
+  if (!code) return null;
+  var hit = archives_().filter(function (a) { return a.code === code; });
+  return hit.length ? hit[hit.length - 1] : null;
+}
+function openArch_(id) {
+  var hit = archives_().filter(function (a) { return a.id === String(id); })[0];
+  if (!hit) throw new Error("arch");
+  return ARCH_ = hit;
+}
+function terms_() {
+  return archives_().map(function (a) { return { id: a.id, term: a.term, label: a.label, code: a.code, closed: a.closed, students: a.students, works: a.works }; });
+}
+
+/** Yopilgan semestrga yozib bo‘lmaydi. Eski ilova va sayt tushunishi uchun xato nomi — "code". */
+function closed_(a) {
+  var e = new Error("code");
+  e.closed = a.label;
+  return e;
+}
+function badCode_(code) {
+  var a = archByCode_(code);
+  return a ? closed_(a) : new Error("code");
+}
+/** Ilova o‘zi bilgan semestrni yuboradi; mos kelmasa hech narsa yozilmaydi. Eski ilova yubormaydi. */
+function termOk_(p, props) {
+  var now = String(props.getProperty("TERM") || "");
+  if (p.term == null || String(p.term) === now) return;
+  var e = new Error("term");
+  e.term = now;
+  throw e;
+}
+/** Navbat (lock) kutilganda semestr yopilgan bo‘lishi mumkin: kod va semestr qayta tekshiriladi. */
+function recheck_(p, teacher) {
+  PROPS_ = null;
+  var props = props_();
+  if (!teacher && norm_(p.code) !== props.getProperty("CODE")) throw badCode_(p.code);
+  termOk_(p, props);
+}
+
+function sheetById_(ss, id) {
+  var all = ss.getSheets();
+  for (var i = 0; i < all.length; i++) if (all[i].getSheetId() === id) return all[i];
+  return null;
+}
+function liveTabs_() {
+  return JSON.parse(props_().getProperty("TABS") || "{}");
+}
+/** Varaq: yopilgan semestrniki yoki hozirgi jurnalniki. Yo‘q bo‘lsa null. */
+function tab_(name) {
+  var ss = SpreadsheetApp.getActive();
+  if (ARCH_) {
+    if (ARCH_.tabs[name] == null) return null;
+    var old = sheetById_(ss, ARCH_.tabs[name]);
+    if (!old) throw new Error("archive");
+    return old;
+  }
+  var own = liveTabs_()[name];
+  var sh = own == null ? null : sheetById_(ss, own);
+  if (sh) return sh;
+  sh = ss.getSheetByName(name);
+  if (!sh) return null;
+  var id = sh.getSheetId();
+  var arch = archives_().filter(function (a) { return a.tabs[name] === id; })[0];
+  if (!arch) return sh;
+  sh.setName(freeName_(ss, name + " · " + arch.label));
+  return null;
+}
+/** Ikki so‘rov bir vaqtda kelsa, varaqni biri ochadi, ikkinchisi o‘shani oladi. */
+function addTab_(name) {
+  var ss = SpreadsheetApp.getActive();
+  try { return ss.insertSheet(name); } catch (e) {
+    var sh = ss.getSheetByName(name);
+    if (!sh) throw e;
+    return sh;
+  }
+}
+function freeName_(ss, name) {
+  var out = name;
+  for (var n = 2; ss.getSheetByName(out); n++) out = name + " (" + n + ")";
+  return out;
+}
+
+/** Hozirgi jurnaldagi talaba, ish va mehmonlar soni; other — ro‘yxatdan o‘tishdan boshqa yozuvlar. */
+function count_() {
+  var subs = {}, works = 0, other = 0;
+  var teacher = String(props_().getProperty("TEACHER_SUB") || "");
+  var j = sheet_().getDataRange().getValues();
+  for (var i = 1; i < j.length; i++) if (j[i][1]) { subs[String(j[i][1])] = 1; works++; }
+  tAll_(tSheet_()).forEach(function (rec) {
+    var topic = rec.table === "quiz_results" ? String(tJson_(rec).topic_id || "") : "";
+    if (topic !== "work-enroll") other++;
+    if (rec.owner && rec.owner !== teacher) subs[rec.owner] = 1;
+    if (rec.table !== "brigade_items" && topic.indexOf("work-") !== 0) works++;
+  });
+  return { students: Object.keys(subs).length, works: works, other: other, guests: guestRows_().length, notes: Object.keys(notes_()).length };
+}
+
+function teacherLock_(p, fn) {
+  teacherWrite_({ idToken: p.idToken });
+  if (p.term == null) throw new Error("term");
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    PROPS_ = null;
+    return fn(props_());
+  } finally {
+    SpreadsheetApp.flush();
+    lock.releaseLock();
+  }
+}
+
+/** Semestrni yopadi: eski varaqlar arxivga, yangi guruh uchun bo‘sh jurnal va yangi kod. */
+function newTerm_(p) {
+  var code = norm_(p.code);
+  var label = String(p.label || "").replace(/[\[\]*?\/\\:'"\s]+/g, " ").trim().slice(0, 40).trim();
+  if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error("code");
+  if (!label) throw new Error("label");
+  return teacherLock_(p, function (props) {
+    /* javob yo‘lda yo‘qolib, ilova shu so‘rovni qayta yuborsa — semestr ikkinchi marta yopilmaydi */
+    if (props.getProperty("CODE") !== code) {
+      termOk_(p, props);
+      if (archByCode_(code)) throw new Error("code");
+      var n = count_();
+      if (!n.works && !n.guests) throw new Error("empty");
+      var list = archives_();
+      var name = label;
+      for (var k = 2; list.some(function (a) { return a.label === name; }); k++) name = label + " (" + k + ")";
+      var tabs = {};
+      TABS_.forEach(function (t) { var sh = tab_(t); if (sh) tabs[t] = sh.getSheetId(); });
+      var at = Date.now();
+      list.push({ id: "A" + at.toString(36), term: term_(), label: name, code: props.getProperty("CODE"), closed: new Date(at).toISOString(), students: n.students, works: n.works, tabs: tabs });
+      props.setProperties({ ARCHIVES: JSON.stringify(list), TERM: "T" + at.toString(36), CODE: code, TABS: "{}" });
+    }
+    TABS_.forEach(tab_);
+    sheet_();
+    return { ok: true, code: code, term: term_(), terms: terms_() };
+  });
+}
+
+/** Adashib yopilgan bo‘lsa: yangi jurnalda hali hech narsa yo‘q ekan, oxirgi semestr qayta ochiladi. */
+function undoTerm_(p) {
+  return teacherLock_(p, function (props) {
+    termOk_(p, props);
+    var list = archives_();
+    var last = list.pop();
+    if (!last || last.id !== String(p.id || "")) throw new Error("arch");
+    ARCH_ = last;
+    TABS_.forEach(tab_);
+    ARCH_ = null;
+    var n = count_();
+    if (n.works || n.other || n.guests || n.notes) throw new Error("used");
+    var ss = SpreadsheetApp.getActive();
+    var fresh = TABS_.map(tab_);
+    props.setProperties({ ARCHIVES: JSON.stringify(list), TERM: last.term, CODE: last.code, TABS: JSON.stringify(last.tabs) });
+    fresh.forEach(function (sh) { if (sh) ss.deleteSheet(sh); });
+    TABS_.forEach(function (t) { var sh = tab_(t); if (sh && sh.getName() !== t && !ss.getSheetByName(t)) sh.setName(t); });
+    return { ok: true, code: last.code, term: last.term, terms: terms_() };
+  });
+}
+
+/** Yozuv qachon boshlangan: raqamining boshidagi vaqt yoki sanasi. */
+function rowTime_(json) {
+  var m = /^(\d{12,14})\D/.exec(String(json && json.id || ""));
+  return m ? Number(m[1]) : Date.parse(String(json && json.date || "")) || 0;
+}
+/**
+ * Avvalgi semestrda boshlangan ish yangi jurnalga tushmasin: o‘sha talaba yana qo‘shilsa, qurilmasida
+ * qolgan eski natija o‘zi yuborilishi mumkin. Faqat avvalgi semestr jurnalida bor talabaga qo‘llanadi.
+ */
+function staleWork_(sub, at) {
+  var start = termStart_();
+  at = Number(at);
+  if (!sub || !start || !(at > 0) || at >= start - CLOCK_SLACK_) return false;
+  var cols = { Jurnal: 2, Talabalar: 1, Nazorat: 3 };
+  try {
+    return archives_().some(function (a) {
+      return Object.keys(cols).some(function (t) {
+        ARCH_ = a;
+        var sh = null;
+        try { sh = tab_(t); } catch (e) { sh = null; }
+        var last = sh ? sh.getLastRow() : 0;
+        if (last < 2) return false;
+        return sh.getRange(2, cols[t], last - 1, 1).getValues().some(function (v) { return String(v[0]) === String(sub); });
+      });
+    });
+  } finally {
+    ARCH_ = null;
   }
 }

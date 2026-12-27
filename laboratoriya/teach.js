@@ -755,6 +755,7 @@
       add("Tasdiqlaş kodi", res.code);
       add("Qayerda berilgan", res.via);
       add("Jurnaldagi hozirgi raqam", res.current);
+      add("Semestr", res.term ? res.term + " (yopilgan)" : "");
       return `<div class="cert-res"><p class="st">${esc(title)}</p><div class="tmsg ${tone}" style="white-space:pre-line">${esc(note)}</div>${rows.length ? `<div class="cert-kv">${rows.join("")}</div>` : ""}</div>`;
     },
     paneCert() {
@@ -792,10 +793,18 @@
         const q = document.getElementById("certQ");
         const out = document.getElementById("certOut");
         if (!q || !out) return;
-        const res = C.lookup(q.value);
-        if (res && res.no && /^TerDPI-EL-/.test(res.no)) q.value = res.no;
-        this.certPrefill = q.value;
-        out.innerHTML = this.certCard(res);
+        const raw = q.value;
+        const show = warn => {
+          const res = C.lookup(raw);
+          if (res && res.no && /^TerDPI-EL-/.test(res.no) && q.value === raw) q.value = res.no;
+          this.certPrefill = q.value;
+          out.innerHTML = (warn ? `<p class="tmsg warn">${esc(warn)}</p>` : "") + this.certCard(res);
+        };
+        const my = this.certRun = (this.certRun || 0) + 1;
+        const A = window.ELAB_AUTH;
+        if (!this.google || !A || !A.archivesLeft || !A.archivesLeft() || C.settled(C.lookup(raw))) { show(""); return; }
+        out.innerHTML = `<p class="tmsg info">Hozirgi jurnalda topilmadi. Yopilgan semestrlar qaralmoqda…</p>`;
+        A.loadArchives().then(() => "", () => "Yopilgan semestrlar jurnali öqilmadi, natija töliq emas. Internetni tekşirib, «" + tr("cert_go") + "» tugmasini yana bosing.").then(warn => { if (my === this.certRun) show(warn); });
       };
       document.getElementById("certGo").onclick = run;
       document.getElementById("certQ").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(); } };

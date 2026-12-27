@@ -225,6 +225,7 @@ Internet uzilsa, iş şu brauzerda davom etadi. Ulaniş qaytganida natija qayta 
 4. Panel kaliti — Google hisobi. **Sozlama** dagi parol faqat Google siz ulanmagan eski brauzer uçun. Laboratoriya paroli 1234 özgarmaydi.
 5. **Çiqiş** Google öqituvçisida panelni yopadi. Keyingi safar parol söralmaydi.
 6. **Yangi kod** eski kodni bekor qiladi. Jadvaldagi yozuvlar qoladi. Talabaga yangi kodni bering.
+7. **Yangi semestr** (Smartboard ilovasi 1.9 va jurnal skripti 5-versiya): ilovada **Jurnal kodi va reyting → Yangi semestr**. Eski jurnal Excel faylga yuklab olinadi, varaqlari nomiga semestr qöşilib jadvalda qoladi (öçirmang), yangi guruh uçun boş jurnal va yangi kod oçiladi. Saytdagi sertifikat tekşiruvi yopilgan semestrlarni ham qaraydi.
 
 ## Baholaş mezoni (5–2)
 

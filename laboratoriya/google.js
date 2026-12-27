@@ -128,11 +128,12 @@
     async result(url, body) {
       await postPlain(url, body);
       const ack = await jsonp(url, { action: "get", code: body.code, lab: body.lab && body.lab.id, idToken: body.idToken });
+      if (ack && ack.closed) throw Object.assign(new Error("Jurnal yopilgan"), { closed: String(ack.closed) });
       if (!ack || !ack.ok || !ack.found) throw new Error("Jurnal tasdiqlanmadi");
       return ack;
     },
-    async list(url, token) {
-      const r = await jsonp(url, { action: "list", idToken: token });
+    async list(url, token, arch) {
+      const r = await jsonp(url, { action: "list", idToken: token, arch: arch });
       if (!r || !r.ok) throw new Error((r && r.error) || "Röyxat olinmadi");
       return r;
     },
@@ -991,7 +992,7 @@
         ism: state.student.ism, familiya: state.student.familiya, kurs: state.student.kurs, guruh: state.student.guruh, lab: lab
       });
     } catch (e) {
-      syncSet(labId, { ok: false, err: "net", cert: certNo });
+      syncSet(labId, { ok: false, err: e && e.closed ? "closed" : "net", closed: (e && e.closed) || "", cert: certNo });
       throw e;
     }
     state.lastSync = Date.now();
@@ -1031,6 +1032,7 @@
     const btn = ` <button type="button" class="sec" data-gresend="1">Jurnalga qayta yuboriş</button>`;
     if (!s || s.busy) return "Sertifikat raqami öqituvçi jurnaliga yuborilmoqda…";
     if (s.ok) return "✓ Natija va sertifikat raqami öqituvçi jurnaliga yozildi (" + hhmm(s.at) + ").";
+    if (s.err === "closed") return `<span class="bad">⚠ «${esc(s.closed)}» yopilgan: bu kod bilan yangi natija qabul qilinmaydi. Öqituvçidan yangi kodni olib, hisobingizni şu kod bilan qayta ulang.</span>` + btn;
     const why = s.err === "token" ? "Google kiriş muddati tugagan." : "Internet yoki jurnal javob bermadi.";
     return `<span class="bad">⚠ Natija öqituvçi jurnaliga yetib bormadi. ${why} Yuborilmaguniça öqituvçi bu sertifikatni tekşira olmaydi.</span>` + btn;
   }
@@ -1080,9 +1082,45 @@
     pushTimer = setTimeout(() => { pushNow().catch(e => console.warn(e)); }, 700);
   }
 
+  /* Yopilgan semestrlar (jurnal skripti 5-versiya) faqat sertifikat tekshiruvi uchun o‘qiladi.
+     Ular o‘zgarmaydi: sahifa ochiq turganda bir marta yuklanadi, brauzerda saqlanmaydi va
+     hozirgi jurnalga qo‘shilmaydi. */
+  let terms = { endpoint: "", list: [] };
+  const archives = {};
+  const archKey = t => terms.endpoint + "|" + t.id;
+  function closedTerms() { return state.teacher && state.teacher.endpoint === terms.endpoint ? terms.list : []; }
+  function archivesLeft() { return closedTerms().filter(t => !archives[archKey(t)]).length; }
+  function archiveList() { return closedTerms().map(t => archives[archKey(t)]).filter(Boolean); }
+  function archiveOf(term, pack) {
+    const out = { label: String(term.label || ""), students: {}, guests: {} };
+    const put = (box, id, row, extra) => {
+      if (!id || !row.lab || !row.lab.id) return;
+      const rec = box[id] || (box[id] = Object.assign({
+        name: ((row.ism || "") + " " + (row.familiya || "")).trim(),
+        group: (row.kurs ? row.kurs + "-kurs, " : "") + (row.guruh ? row.guruh + "-guruh" : ""), labs: {}
+      }, extra));
+      rec.labs[row.lab.id] = row.lab;
+    };
+    (pack.rows || []).forEach(row => { if (row) put(out.students, nid(row.sub), row, { id: row.sub, email: row.email, google: true }); });
+    (pack.guests || []).forEach(row => { if (row) put(out.guests, row.gid, row, { gid: row.gid }); });
+    return { label: out.label, students: Object.values(out.students), guests: Object.values(out.guests) };
+  }
+  async function loadArchives() {
+    const need = closedTerms().filter(t => !archives[archKey(t)]);
+    if (!need.length) return;
+    const endpoint = terms.endpoint, token = await teacherToken();
+    await Promise.all(need.map(async t => {
+      const key = archKey(t);
+      const pack = await api().list(endpoint, token, t.id);
+      if (pack.arch !== t.id) throw new Error("Yopilgan semestr olinmadi");
+      archives[key] = archiveOf(t, pack);
+    }));
+  }
+
   function applyRows(pack) {
     const TJ = window.TEACH && window.TEACH.TJ;
     if (!TJ) return 0;
+    terms = { endpoint: (state.teacher && state.teacher.endpoint) || "", list: (pack && Array.isArray(pack.terms) && pack.terms) || [] };
     const rows = Array.isArray(pack) ? pack : ((pack && pack.rows) || []);
     const marks = !!(pack && pack.marks);
     const notes = (pack && pack.notes) || {};
@@ -1345,7 +1383,7 @@
     }
     window.ELAB_AUTH = {
       allowJournal, signInMock, signOut, createCode, pushNow, pushLab, resendAll, syncHtml, refreshDrive, joinStudent, ensureTeacher, linkExisting, saveMark, saveNote, dropStudent, gradeOf,
-      joinGuest, pushGuest, dropGuest, moveGuest,
+      joinGuest, pushGuest, dropGuest, moveGuest, archivesLeft, archiveList, loadArchives,
       openGate() { state.mode = null; picking = false; save(state); paint(); },
       get state() { return state; }, mock: MOCK
     };

@@ -7,7 +7,8 @@
    2026-12-14: ilova raqami (EL10-2026-XXXXXX) ham tekshiriladi; talaba
    qayta topshirsa eski raqam certHist da qoladi; mehmon sertifikati
    «Mehmonlar» bo‘limidan qidiriladi; raqam jurnal natijasidan qayta
-   hisoblanib ham tekshiriladi. */
+   hisoblanib ham tekshiriladi.
+   2026-12-27: hozirgi jurnalda topilmasa, yopilgan semestrlar ham qaraladi. */
 (function () {
   "use strict";
   const root = typeof window !== "undefined" ? window : globalThis;
@@ -104,7 +105,10 @@
     return c.no ? c : null;
   }
 
+  /* qaralayotgan yopilgan semestr (null — hozirgi jurnal) */
+  let closed = null;
   function journalStudents() {
+    if (closed) return closed.students;
     const TJ = root.TEACH && root.TEACH.TJ;
     if (!TJ) return [];
     const j = TJ.load();
@@ -195,6 +199,7 @@
     return found;
   }
   function guestList() {
+    if (closed) return closed.guests;
     const TJ = root.TEACH && root.TEACH.TJ;
     if (!TJ) return [];
     const j = TJ.load();
@@ -416,12 +421,30 @@
       k: "M", noteKey: "cert_note_guest_noname"
     });
   }
+  function findHere(no) { return findStored(no) || findGuest(no) || findLegacy(no) || findRecomputed(no); }
+  /* yopilgan semestrlar: ELAB_AUTH ularni alohida yuklaydi (loadArchives) */
+  function findAny(no) {
+    let hit = findHere(no);
+    if (hit && RANK[hit.status] >= RANK.revoked) return hit;
+    const A = root.ELAB_AUTH;
+    (A && A.archiveList ? A.archiveList() : []).forEach(a => {
+      let row = null;
+      closed = a;
+      try { row = findHere(no); } finally { closed = null; }
+      if (!row || !better(row, hit)) return;
+      row.term = a.label;
+      hit = row;
+    });
+    return hit;
+  }
+  /* aniq javob topildimi; topilmagan bo‘lsa, yopilgan semestrlarni ham yuklab qarash kerak */
+  function settled(row) { return !!row && ["empty", "valid", "old", "revoked", "badcode"].indexOf(row.status) >= 0; }
   function lookup(raw) {
     const parsed = parseInput(raw);
     if (!parsed) return pack("empty", { noteKey: "cert_need" });
     const no = canonNo(parsed.no);
     if (no) {
-      const hit = findStored(no) || findGuest(no) || findLegacy(no) || findRecomputed(no);
+      const hit = findAny(no);
       if (hit && parsed.payload && !(payloadOk(parsed.payload) && payloadHashOk(parsed.payload))) {
         return Object.assign({}, hit, { noteKey: "cert_note_qr_edited" });
       }
@@ -743,7 +766,7 @@
   }
 
   root.ELAB_CERT = {
-    kind: kind, issue: issue, lookup: lookup, rows: rows, verifyUrl: verifyUrl,
+    kind: kind, issue: issue, lookup: lookup, settled: settled, rows: rows, verifyUrl: verifyUrl,
     qrMatrix: qrMatrix, qrDataUrl: qrDataUrl, canonNo: canonNo, checksum: checksum, isAppNo: isAppNo
   };
 })();

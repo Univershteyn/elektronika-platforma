@@ -1,18 +1,17 @@
 {
-  "version": "1.8.0",
-  "date": "2026-12-26",
+  "version": "1.9.0",
+  "date": "2026-12-27",
   "notes": [
-    "Baholar jurnali yangilandi: filtrlar, bilim va könikma darajasi, zaif bosqiçlar",
-    "Jurnal bitta Excel faylga yuklab olinadi",
-    "Reyting adolatliroq: guruhda boşlangan işlar soni hisobga olinadi",
-    "Top 10 talik röyxati va bayramona effektlar"
+    "«Yangi semestr»: eski jurnalni Excel faylga yuklab olib, yangi guruh uçun boş jurnal oçiş",
+    "Yopilgan semestr natijalari saqlanadi va jurnalda alohida körinadi",
+    "Eski kod bilan kirgan talaba öz baholarini köradi, yangi iş uçun yangi kod söraladi"
   ],
   "android": {
-    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.8.0/elektronika-platforma.apk",
-    "sha256": "939bb00a62cfc02586e09f5d08e5b0d9e824e6b8cf59bbe28c121e4b945db69f"
+    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.9.0/elektronika-platforma.apk",
+    "sha256": "f0954992de85c696621fbbbf04dd16b0ae817910c9ffecc0fc68a75d87c59617"
   },
   "windows": {
-    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.8.0/elektronika-platforma.exe",
-    "sha256": "3b31810319b3213b6b7aecae2fcb23ac94ec4f3508fc582832bb809fcf742b8e"
+    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.9.0/elektronika-platforma.exe",
+    "sha256": "ae8946c0fedf3ae9f1fda2631d774576738e24a6d1af4bc2de43afc5489881f1"
   }
 }
