@@ -60,6 +60,9 @@
     const body = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
     return "e30." + body + ".sig";
   }
+  /* Jurnal skripti navbatda 20 soniyagaça kutadi: undan oldin «javob yöq» deb hisoblamaymiz. */
+  const POST_MS = 50000;
+  const RETRY_S = [12, 30, 60, 120, 240, 300, 300, 300];
   function validExec(url) {
     return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(String(url || "").trim());
   }
@@ -96,17 +99,21 @@
       document.head.appendChild(s);
     });
   }
-  async function postPlain(url, obj) {
-    await fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(obj) });
-  }
-  async function postJson(url, obj) {
-    const join = url.indexOf("?") >= 0 ? "&" : "?";
-    const r = await fetch(url + join + "action=" + encodeURIComponent(obj.action || ""), {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(obj)
-    });
-    const text = await r.text();
+  async function postJson(url, obj, ms) {
+    const join = url.indexOf("?") >= 0 ? "&" : "?", data = JSON.stringify(obj);
+    const ctl = ms ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), ms) : 0;
+    let text;
+    try {
+      const r = await fetch(url + join + "action=" + encodeURIComponent(obj.action || ""), {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: data,
+        keepalive: data.length < 50000,
+        signal: ctl ? ctl.signal : undefined
+      });
+      text = await r.text();
+    } finally { clearTimeout(timer); }
     try { return JSON.parse(text); }
     catch (e) { throw new Error("javob"); }
   }
@@ -125,11 +132,21 @@
     async setup(url, code, token) {
       return postJson(url, { action: "setup", code: code, idToken: token, clientId: CFG.clientId });
     },
-    async result(url, body) {
-      await postPlain(url, body);
-      const ack = await jsonp(url, { action: "get", code: body.code, lab: body.lab && body.lab.id, idToken: body.idToken });
+    /* Skript yozib bölgaç özi javob beradi: bitta sörov yetadi. Avval «yozuv bormi» deb ikkinçi
+       sörov ketardi va yangi natija yozilmay qolsa ham, eski yozuv turgani uçun «yozildi» çiqardi.
+       check: javob qayta-qayta öqilmasa, jadvaldagi ball yuborilgan ball bilan solişitiriladi. */
+    async result(url, body, check) {
+      let ack = null;
+      try { ack = await postJson(url, body, POST_MS); }
+      catch (e) {
+        if (!check) throw e;
+        const got = await jsonp(url, { action: "get", code: body.code, lab: body.lab && body.lab.id, idToken: body.idToken });
+        const score = body.lab && body.lab.score;
+        if (!got || !got.ok || !got.found || score == null || String(got.score) !== String(score)) throw e;
+        return got;
+      }
       if (ack && ack.closed) throw Object.assign(new Error("Jurnal yopilgan"), { closed: String(ack.closed) });
-      if (!ack || !ack.ok || !ack.found) throw new Error("Jurnal tasdiqlanmadi");
+      if (!ack || !ack.ok) throw Object.assign(new Error("Jurnal tasdiqlanmadi"), { code: String((ack && ack.error) || "") });
       return ack;
     },
     async list(url, token, arch) {
@@ -164,9 +181,8 @@
       return jsonp(url, { action: "version" });
     },
     async guest(url, body) {
-      await postPlain(url, body);
-      const ack = await jsonp(url, { action: "gget", code: body.code, gid: body.gid, lab: body.lab && body.lab.id });
-      if (!ack || !ack.ok || !ack.found) {
+      const ack = await postJson(url, body, POST_MS);
+      if (!ack || !ack.ok) {
         const err = new Error("Jurnal tasdiqlanmadi");
         err.code = (ack && ack.error) || "ack";
         throw err;
@@ -751,7 +767,7 @@
       state.guest = guest;
       if (guest && guest.code) state.lastGuest = { ism: guest.ism, familiya: guest.familiya, kurs: guest.kurs, guruh: guest.guruh, code: guest.code, gid: guest.gid };
       guestForm = false;
-      guestLast = {};
+      guestLast = {}; guestKey = "";
       save(state);
       paint();
       if (window.ELAB && window.ELAB.render) window.ELAB.render();
@@ -805,11 +821,26 @@
     if (note) note.textContent = noteText();
     return g.sync;
   }
-  let guestTimer = null;
+  /* Mehmonda ham faqat bosqiç özgarganda yuboriladi, ötmasa özi qayta urinadi. */
+  let guestTimer = null, guestKey = "", guestDue = false, guestTries = 0;
+  function planGuest(ms) {
+    clearTimeout(guestTimer);
+    guestTimer = setTimeout(async () => {
+      guestTimer = null; guestDue = false;
+      let out = null;
+      try { out = await pushGuest(); } catch (e) { console.warn(e); }
+      if (out && out.ok === false && out.err !== "action" && guestTries < RETRY_S.length) planGuest(RETRY_S[guestTries++] * (600 + Math.random() * 800));
+      else guestTries = 0;
+    }, ms);
+  }
   function queueGuest() {
     if (!guestReady()) return;
-    clearTimeout(guestTimer);
-    guestTimer = setTimeout(() => { pushGuest().catch(e => console.warn(e)); }, 900);
+    const S = window.ELAB && window.ELAB.S, ld = S && S.labId && S.labs && S.labs[S.labId];
+    if (!ld) return;
+    const key = [state.guest.gid, S.labId, Number(ld.max) || 0, ld.t1 || 0, (ld.cert && ld.cert.no) || ""].join("|");
+    if (key === guestKey) return;
+    guestKey = key; guestDue = true; guestTries = 0;
+    planGuest(ld.t1 ? 700 + Math.random() * 1300 : 1500 + Math.random() * 5500);
   }
 
   async function createCode(url) {
@@ -969,15 +1000,37 @@
     const id = S && S.student && S.student.id ? S.student.id : (state.account && state.account.sub);
     return window.TEACH && window.TEACH.TJ ? window.TEACH.TJ.load().students[nid(id)] : null;
   }
-  async function pushLab(labId, interactive, carry) {
+  /* Jurnalga har bir bosişda emas, faqat ahvol özgarganda yuboriladi: yangi bosqiç oçildi, iş
+     yakunlandi, sertifikat oldi yoki yakunlangan işning balli özgardi. Oraliqdagi işlar keyingi
+     yuborişda birga ketadi (brauzerda saqlanib turadi). */
+  function stageKey(labId) {
+    const S = window.ELAB && window.ELAB.S;
+    const ld = S && S.labs && S.labs[labId];
+    if (!ld || !state.student) return "";
+    const rec = studentRecord();
+    const lab = (rec && rec.labs && rec.labs[labId]) || {};
+    return [state.student.code, Number(ld.max) || 0, ld.t1 || 0, (ld.cert && ld.cert.no) || "", ld.t1 ? [lab.score, lab.gradePoint].join("/") : ""].join("|");
+  }
+  /* Yuborişlar navbat bilan ketadi: sekin ketgan eski natija yangisining ustiga yozilmasin. */
+  let flight = Promise.resolve();
+  function pushLab(labId, interactive, carry) {
+    const run = flight.then(() => pushOne(labId, interactive, carry));
+    flight = run.catch(() => { });
+    return run;
+  }
+  async function pushOne(labId, interactive, carry) {
     if (state.mode !== "student" || !state.student || !state.account) return { skipped: true };
     const rec = studentRecord();
     const lab = rec && rec.labs && rec.labs[labId];
     if (!lab) return { skipped: true };
+    const stage = stageKey(labId);
+    const before = (state.sync || {})[labId] || {};
+    if (!interactive && !carry && stage && before.ok && before.stage === stage) return { ok: true, lab: labId, same: true };
     const certNo = lab.cert && lab.cert.no ? lab.cert.no : "";
-    syncSet(labId, { ok: false, busy: true, cert: certNo });
+    const tries = Number(before.tries) || 0;
+    syncSet(labId, { ok: false, busy: true, cert: certNo, tries: tries, tried: stage });
     const token = await studentToken(!!interactive);
-    if (!token) { syncSet(labId, { ok: false, err: "token", cert: certNo }); throw new Error("token"); }
+    if (!token) { syncSet(labId, { ok: false, busy: false, err: "token", cert: certNo }); throw new Error("token"); }
     /* qayta yuborishda o‘qituvchi qo‘ygan bahoni o‘chirib yubormaslik */
     if (carry && (lab.gradeOverride == null || lab.gradeOverride === "")) {
       try {
@@ -990,14 +1043,37 @@
       await api().result(state.student.endpoint, {
         action: "result", idToken: token, code: state.student.code,
         ism: state.student.ism, familiya: state.student.familiya, kurs: state.student.kurs, guruh: state.student.guruh, lab: lab
-      });
+      }, tries > 0);
     } catch (e) {
-      syncSet(labId, { ok: false, err: e && e.closed ? "closed" : "net", closed: (e && e.closed) || "", cert: certNo });
+      const why = e && e.closed ? "closed" : e && (e.code === "token" || e.code === "exp") ? "token" : "net";
+      syncSet(labId, { ok: false, busy: false, err: why, closed: (e && e.closed) || "", cert: certNo, tries: tries + 1, tried: stage });
+      if (why === "net") planRetry();
       throw e;
     }
     state.lastSync = Date.now();
-    syncSet(labId, { ok: true, cert: certNo });
+    syncSet(labId, { ok: true, busy: false, err: "", cert: certNo, stage: stage, tries: 0 });
+    retryN = 0;
     return { ok: true, lab: labId };
+  }
+
+  /* Ötmagan natija özi qayta yuboriladi. Vaqtlar tasodifiy: butun guruh bir daqiqada urinib,
+     jurnalni yana band qilmasin. Sahifa yopilsa, keyingi oçilişda yuboriladi. */
+  let retryN = 0, retryTimer = null;
+  function planRetry(soon) {
+    if (retryTimer || state.mode !== "student") return;
+    if (retryN >= RETRY_S.length) return;
+    const s = soon ? 6 : RETRY_S[retryN++];
+    retryTimer = setTimeout(async () => {
+      retryTimer = null;
+      try { await resendAll(false, true); } catch (e) { console.warn(e); }
+      if (waiting().length) planRetry();
+      paintSync();
+    }, s * (600 + Math.random() * 800));
+    paintSync();
+  }
+  /* özi yuborsa böladiganlari: Google muddati tugagan yoki semestr yopilgani tugma bilan */
+  function waiting() {
+    return unsent().filter(id => { const s = (state.sync || {})[id]; return !s || !s.err || s.err === "net"; });
   }
   async function pushNow(interactive) {
     const S = window.ELAB && window.ELAB.S;
@@ -1015,15 +1091,17 @@
       const s = sync[id];
       if (s && s.busy && Date.now() - s.at < 60000) return false;
       if (s && !s.ok) return true;
+      /* sahifa yuboriş ulgurmasdan yopilgan: keyingi bosqiç saqlangan, jurnalga ketmagan */
+      if (s && s.stage && !pushDue[id] && stageKey(id) && s.stage !== stageKey(id)) return true;
       if (lab && lab.cert && lab.cert.no && lab.cert.k === "R") return !(s && s.ok && s.cert === lab.cert.no);
       return false;
     }).map(Number);
   }
-  async function resendAll(interactive) {
-    const ids = unsent();
+  async function resendAll(interactive, auto) {
+    const ids = auto ? waiting() : unsent();
     let ok = 0;
     for (const id of ids) {
-      try { await pushLab(id, interactive, true); ok++; } catch (e) { if (e && e.message === "token") break; }
+      try { await pushLab(id, interactive, true); ok++; } catch (e) { if (auto || e && e.message === "token") break; }
     }
     return { ok: ok, total: ids.length };
   }
@@ -1033,7 +1111,7 @@
     if (!s || s.busy) return "Sertifikat raqami öqituvçi jurnaliga yuborilmoqda…";
     if (s.ok) return "✓ Natija va sertifikat raqami öqituvçi jurnaliga yozildi (" + hhmm(s.at) + ").";
     if (s.err === "closed") return `<span class="bad">⚠ «${esc(s.closed)}» yopilgan: bu kod bilan yangi natija qabul qilinmaydi. Öqituvçidan yangi kodni olib, hisobingizni şu kod bilan qayta ulang.</span>` + btn;
-    const why = s.err === "token" ? "Google kiriş muddati tugagan." : "Internet yoki jurnal javob bermadi.";
+    const why = s.err === "token" ? "Google kiriş muddati tugagan." : "Internet yoki jurnal javob bermadi." + (retryTimer ? " Sahifa oçiq tursa, özi qayta yuboriladi." : "");
     return `<span class="bad">⚠ Natija öqituvçi jurnaliga yetib bormadi. ${why} Yuborilmaguniça öqituvçi bu sertifikatni tekşira olmaydi.</span>` + btn;
   }
   function hhmm(t) { return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
@@ -1046,7 +1124,7 @@
     if (!bar) return;
     const ids = unsent().filter(id => { const s = (state.sync || {})[id]; return s && !s.ok && !s.busy; });
     bar.hidden = !ids.length;
-    bar.innerHTML = ids.length ? `⚠ ${ids.map(id => id + "-laboratoriya").join(", ")} natijasi öqituvçi jurnaliga yetib bormagan. <button type="button" class="sec" data-gresend="1">Jurnalga qayta yuboriş</button>` : "";
+    bar.innerHTML = ids.length ? `⚠ ${ids.map(id => id + "-laboratoriya").join(", ")} natijasi öqituvçi jurnaliga yetib bormagan${retryTimer ? ", özi qayta yuboriladi" : ""}. <button type="button" class="sec" data-gresend="1">Jurnalga qayta yuboriş</button>` : "";
   }
   /* Belgini jim yangilab bo‘lmasa: Google tugmasi bilan qayta tanlash (talaba holati saqlanadi) */
   function renewByButton() {
@@ -1075,11 +1153,21 @@
       }).catch(() => { const m = document.getElementById("gRenewMsg"); if (m) m.textContent = "Google tugmasi yuklanmadi. Internetni tekşiring."; });
     });
   }
-  let pushTimer = null;
+  const pushDue = {};
   function queuePush() {
     if (state.mode !== "student") return;
-    clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => { pushNow().catch(e => console.warn(e)); }, 700);
+    const S = window.ELAB && window.ELAB.S;
+    const id = S && S.labId, key = id ? stageKey(id) : "";
+    if (!key) return;
+    const cur = (state.sync || {})[id];
+    const due = pushDue[id];
+    if (due ? due.key === key : cur && cur.ok && cur.stage === key) return;
+    if (!due && cur && !cur.ok && cur.tried === key && (cur.busy || retryTimer)) return;
+    if (due) clearTimeout(due.timer);
+    /* bosqiçlar 1,5–7 soniya orasida tarqaladi, yakuniy natija tezroq ketadi */
+    const last = S.labs[id].t1;
+    const ms = last ? 700 + Math.random() * 1300 : 1500 + Math.random() * 5500;
+    pushDue[id] = { key: key, timer: setTimeout(() => { delete pushDue[id]; pushLab(id).catch(e => console.warn(e)); }, ms) };
   }
 
   /* Yopilgan semestrlar (jurnal skripti 5-versiya) faqat sertifikat tekshiruvi uchun o‘qiladi.
@@ -1395,7 +1483,18 @@
       resendAll(true).catch(e => console.warn(e)).finally(() => { b.disabled = false; paintSync(); });
     });
     /* oldin yetmagan natijalar sahifa ochilganda jim qayta yuboriladi */
-    if (state.mode === "student" && state.student && state.account) setTimeout(() => { if (unsent().length) resendAll(false).catch(e => console.warn(e)); }, 1500);
+    if (state.mode === "student" && state.student && state.account) setTimeout(() => { if (unsent().length) resendAll(false).catch(e => console.warn(e)); }, 1500 + Math.random() * 4500);
+    window.addEventListener("online", () => {
+      clearTimeout(retryTimer); retryTimer = null; retryN = 0;
+      if (waiting().length) planRetry(true);
+      if (guestReady() && state.guest.sync && !state.guest.sync.ok) planGuest(4000);
+    });
+    /* sahifa yopilyapti: navbatda turgan natija kutmasdan ketadi */
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "hidden") return;
+      Object.keys(pushDue).forEach(id => { clearTimeout(pushDue[id].timer); delete pushDue[id]; pushLab(Number(id)).catch(e => console.warn(e)); });
+      if (guestTimer && guestDue) planGuest(0);
+    });
     const start = () => {
       paint();
       try { prefill(); } catch (e) { }

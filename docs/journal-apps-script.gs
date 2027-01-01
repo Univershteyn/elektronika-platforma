@@ -24,6 +24,8 @@
  * 5-versiya (2026-12-27): «Yangi semestr» — eski jurnal varaqlari yopiladi (nomiga semestr
  * qo‘shiladi, hech narsa o‘chirilmaydi), yangi guruh uchun bo‘sh jurnal va yangi kod ochiladi.
  * Yopilgan semestr faqat o‘qiladi. Eski kod bilan yangi jurnalga yozib bo‘lmaydi.
+ * 2027-01: Google tasdiqlagan token muddati tugaguncha keshda eslab qolinadi (verify_) — dars payti
+ * har so‘rovda Google’dan qayta so‘ralmaydi. Amallar va javoblar o‘zgarmagan, versiya raqami ham 5.
  * Yangilash: kodni almashtiring → Joylashtirish → Joylashtirishlarni boshqarish →
  * qalam → Versiya: «Yangi versiya» → Joylashtirish. /exec manzili o‘zgarmaydi.
  */
@@ -311,13 +313,36 @@ function noteSheet_() {
 function verify_(idToken, clientId) {
   if (!idToken) throw new Error("token");
   if (!clientId) throw new Error("config");
-  var res = UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken), { muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) throw new Error("token");
-  var info = JSON.parse(res.getContentText());
+  var seen = seenToken_(idToken);
+  var info = seen;
+  if (!info) {
+    var res = UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken), { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error("token");
+    info = JSON.parse(res.getContentText());
+  }
   if (info.aud !== clientId && info.azp !== clientId) throw new Error("aud");
   if (String(info.email_verified) !== "true") throw new Error("email");
   if (info.exp && Number(info.exp) * 1000 < Date.now()) throw new Error("exp");
+  if (!seen) keepToken_(idToken, info);
   return info;
+}
+
+/** Google tasdiqlagan token muddati tugaguncha (ko‘pi bilan 1 soat) keshda eslab qolinadi:
+    har so‘rovda Google’dan qayta so‘ralmaydi. Kalit — tokenning SHA-256 izi, tokenning o‘zi
+    saqlanmaydi. Muddat, pochta va mijoz har safar yana tekshiriladi. Kesh ishlamasa — avvalgidek. */
+function tokenKey_(idToken) {
+  return "tok:" + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(idToken)));
+}
+function seenToken_(idToken) {
+  try { return JSON.parse(CacheService.getScriptCache().get(tokenKey_(idToken)) || "null"); } catch (e) { return null; }
+}
+function keepToken_(idToken, info) {
+  try {
+    var left = Math.floor(Number(info.exp) - Date.now() / 1000);
+    if (!(left > 5)) return;
+    var keep = { aud: info.aud, azp: info.azp, sub: info.sub, email: info.email, email_verified: info.email_verified, name: info.name, exp: info.exp };
+    CacheService.getScriptCache().put(tokenKey_(idToken), JSON.stringify(keep), Math.min(left, 3600));
+  } catch (e) { }
 }
 
 function sheet_() {

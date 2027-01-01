@@ -13,7 +13,7 @@
  * Har bir javob statistikani qaytaradi.
  */
 var TZ = 'Asia/Tashkent';
-var ONLINE_MS = 150 * 1000; // so'nggi 2,5 daqiqada signal bergan = onlayn
+var ONLINE_MS = 390 * 1000; // so'nggi 6,5 daqiqada signal bergan = onlayn (sayt signalni 5 daqiqada bir yuboradi)
 var PAGES = { bosh: 1, maruza: 1, laboratoriya: 1, ilova: 1 };
 
 function doGet(e) {

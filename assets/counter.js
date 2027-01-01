@@ -15,7 +15,10 @@
   var ID_V2 = "elektronika_id_v2";
   var LABS_SENT = "elektronika_lab_marks_v2";
   var DL_CACHE = "elektronika_downloads_v2";
-  var BEAT_MS = 60000;
+  /* "Saytdaman" signali 5 daqiqada bir marta (avval har daqiqada edi: dars payti skriptni band qilardi).
+     site-stats/Kod.gs dagi ONLINE_MS bundan uzunroq bo'lishi kerak. */
+  var BEAT_MS = 300000;
+  var CHECK_MS = 60000;
   var warned = {};
 
   function warn(scope, err) {
@@ -197,6 +200,8 @@
   /* ---------- tashrif va onlayn ---------- */
   var visitor = "";
   var timer = 0;
+  var lastBeat = 0;
+  var lastLab = false;
 
   function visible() {
     return !document.visibilityState || document.visibilityState === "visible";
@@ -204,7 +209,12 @@
 
   function beat() {
     if (!visible() || !visitor) return Promise.resolve();
-    return call({ a: "beat", v: visitor, l: inLab() ? 1 : 0 }).catch(function (e) {
+    /* vaqti kelmagan bo'lsa yuborilmaydi; laboratoriyaga kirgan zahoti esa bildiriladi */
+    var lab = inLab();
+    if (Date.now() - lastBeat < BEAT_MS - 5000 && lab === lastLab) return Promise.resolve();
+    lastBeat = Date.now();
+    lastLab = lab;
+    return call({ a: "beat", v: visitor, l: lab ? 1 : 0 }).catch(function (e) {
       warn("beat", e);
     });
   }
@@ -213,13 +223,14 @@
     if (timer) clearInterval(timer);
     timer = 0;
     if (!visible()) return;
-    timer = setInterval(beat, BEAT_MS);
+    timer = setInterval(beat, CHECK_MS);
   }
 
   function boot() {
     var hadOldId = /^[A-Za-z0-9_-]{8,64}$/.test(lsGet(STORE) || "") && !lsGet(ID_V2);
     visitor = visitorId();
     var isNew = !lsGet(COUNTED) && !hadOldId;
+    lastBeat = Date.now(); /* tashrifning o'zi ham "onlayn" deb belgilaydi */
     if (hadOldId && !lsGet(COUNTED)) lsSet(COUNTED, "1");
     call({ a: "visit", v: visitor, p: pageName(), n: isNew ? 1 : 0 }).then(function () {
       if (isNew) lsSet(COUNTED, "1");
