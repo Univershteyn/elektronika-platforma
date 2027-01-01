@@ -1,17 +1,17 @@
 {
-  "version": "1.9.1",
-  "date": "2026-12-27",
+  "version": "1.9.2",
+  "date": "2027-01-02",
   "notes": [
-    "Tuzatildi: «Nazorat oliş» yoki «Baholar jurnali» oçilganda ilova qotib qolmaydi",
-    "Eski jurnaldan qolgan işlar hozirgi jurnalga qayta yuborilmaydi",
-    "«Yangi semestr»: eski jurnalni Excel faylga yuklab olib, yangi guruh uçun boş jurnal oçiş"
+    "Jurnal band bölsa yoki internet uzilsa, topşirilgan iş özi qayta yuboriladi",
+    "Yozma iş yetib bormasa, ilova aytadi va javoblar saqlanib qoladi",
+    "Köp talaba bir vaqtda işlaganda jurnal tezroq işlaydi"
   ],
   "android": {
-    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.9.1/elektronika-platforma.apk",
-    "sha256": "800dd3c81135b2ed59eed96dc0809fbbaa646984f1029da8e4fe00193eebf148"
+    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.9.2/elektronika-platforma.apk",
+    "sha256": "8ea358387a923bc973345beb5e1cc9844a3551eb6d0fd65b42ac569fce83b653"
   },
   "windows": {
-    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.9.1/elektronika-platforma.exe",
-    "sha256": "2ba2ae1243ae367901a3307d36ed782154500a76638e415889557509942c8f28"
+    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.9.2/elektronika-platforma.exe",
+    "sha256": "55a8e6ea975a37aa1fcbacaa1a087c08af8749e2e42f2ba172b16d7901c6e692"
   }
 }
