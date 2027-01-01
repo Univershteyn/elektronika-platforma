@@ -25,7 +25,9 @@
  * qo‘shiladi, hech narsa o‘chirilmaydi), yangi guruh uchun bo‘sh jurnal va yangi kod ochiladi.
  * Yopilgan semestr faqat o‘qiladi. Eski kod bilan yangi jurnalga yozib bo‘lmaydi.
  * 2027-01: Google tasdiqlagan token muddati tugaguncha keshda eslab qolinadi (verify_) — dars payti
- * har so‘rovda Google’dan qayta so‘ralmaydi. Amallar va javoblar o‘zgarmagan, versiya raqami ham 5.
+ * har so‘rovda Google’dan qayta so‘ralmaydi. Amallar va javoblar o‘zgarmagan.
+ * 6-versiya (2027-01-02): sayt va ilovadagi bitta laboratoriya jurnalda bitta qator — eng yaxshi
+ * natija qoladi, chala ish uni o‘chirmaydi (mergeLab_). Javobda kept va best qaytadi.
  * Yangilash: kodni almashtiring → Joylashtirish → Joylashtirishlarni boshqarish →
  * qalam → Versiya: «Yangi versiya» → Joylashtirish. /exec manzili o‘zgarmaydi.
  */
@@ -53,7 +55,7 @@ function handle_(q, body) {
     if (action === "mark") return mark_(p);
     if (action === "note") return note_(p);
     if (action === "drop") return drop_(p);
-    if (action === "version") return { ok: true, v: 5, guest: 1, term: term_() };
+    if (action === "version") return { ok: true, v: 6, guest: 1, term: term_() };
     if (action === "guest") return guest_(p);
     if (action === "gget") return gGet_(p);
     if (action === "gdrop") return gDrop_(p);
@@ -108,12 +110,18 @@ function result_(p) {
     var values = sh.getDataRange().getValues();
     var rowNum = 0;
     for (var i = 1; i < values.length; i++) if (String(values[i][0]) === key) { rowNum = i + 1; break; }
+    var kept = false;
     if (rowNum) {
       var prevLab = {};
       try { prevLab = JSON.parse(values[rowNum - 1][17] || "{}"); } catch (e0) { prevLab = {}; }
-      certHist_(prevLab, lab);
-      keepOverride_(prevLab, values[rowNum - 1], lab);
+      var out = mergeLab_(prevLab, lab);
+      if (out.kept) {
+        kept = true;
+        sh.getRange(rowNum, 18).setValue(JSON.stringify(out.lab));
+      } else keepOverride_(prevLab, values[rowNum - 1], lab);
+      lab = out.lab;
     }
+    var best = labDone_(lab) ? tryOf_(lab) : null;
     var row = [
       key, info.sub, info.email, String(p.ism || ""), String(p.familiya || ""),
       String(p.kurs || ""), String(p.guruh || ""), labId,
@@ -123,12 +131,57 @@ function result_(p) {
       String(lab.gradeWord || ""), JSON.stringify(lab.criteria || lab.baho && lab.baho.items || []),
       lab.gradeOverride == null ? "" : lab.gradeOverride, lab.gradeAuto == null ? "" : lab.gradeAuto
     ];
-    if (rowNum) sh.getRange(rowNum, 1, 1, row.length).setValues([row]);
+    if (kept) { /* jurnaldagi natija yaxshiroq: qatorning o‘zi o‘zgarmaydi */ }
+    else if (rowNum) sh.getRange(rowNum, 1, 1, row.length).setValues([row]);
     else sh.appendRow(row);
   } finally {
     lock.releaseLock();
   }
-  return { ok: true, sub: info.sub, lab: labId };
+  return { ok: true, sub: info.sub, lab: labId, kept: kept, best: best };
+}
+
+/* ───────────── Bitta ish — bitta qator (6-versiya) ─────────────
+ * Sayt va ilova bitta jurnalga yozadi. Talaba bitta laboratoriyani ikkalasida (yoki qayta)
+ * bajarsa, jurnalda ENG YAXSHI natija qoladi; teng bo‘lsa — yangisi. Chala ish yakunlangan
+ * natijani hech qachon almashtirmaydi. Boshqa urinishlar lab.tries da, sertifikat raqamlari
+ * lab.certHist da saqlanadi. Sayt va ilovadagi laboratoriya/umumiy.js → mergeLab bilan bir xil
+ * bo‘lishi kerak (tests/umumiy.test.ts). */
+var LAB_TRIES_MAX_ = 10;
+
+function labDone_(lab) {
+  return !!(lab && lab.done && lab.score != null && lab.score !== "" && isFinite(Number(lab.score)));
+}
+function labFrom_(lab) { return lab && lab.source === "app" ? "ilova" : "sayt"; }
+function tryOf_(lab) {
+  var c = lab.cert, own = c && (typeof c === "string" || !c.t1 || Number(c.t1) === Number(lab.t1));
+  var cert = own && (typeof c === "string" ? c : c.no);
+  return { from: labFrom_(lab), score: Number(lab.score), mark: Number(lab.gradeAuto || lab.gradePoint) || null, t0: Number(lab.t0) || null, t1: Number(lab.t1) || null, cert: cert || "" };
+}
+function mergeLab_(prev, next) {
+  prev = prev || {};
+  var had = labDone_(prev), now = labDone_(next);
+  var tries = (prev.tries instanceof Array ? prev.tries : []).slice();
+  function note(lab) {
+    var x = tryOf_(lab);
+    tries = tries.filter(function (t) { return !(t && t.from === x.from && Number(t.t1) === Number(x.t1)); });
+    tries.push(x);
+  }
+  if (!now) {
+    if (!had) { certHist_(prev, next); if (tries.length) next.tries = tries; return { lab: next, kept: false }; }
+    prev.redo = { from: labFrom_(next), step: Number(next.step) || 1, at: Date.now() };
+    return { lab: prev, kept: true };
+  }
+  if (had) note(prev);
+  note(next);
+  tries.sort(function (a, b) { return Number(a.t1) - Number(b.t1); });
+  tries = tries.slice(-LAB_TRIES_MAX_);
+  var same = had && labFrom_(prev) === labFrom_(next) && Number(prev.t1) === Number(next.t1);
+  var keep = had && !same && Number(next.score) < Number(prev.score);
+  var win = keep ? prev : next, other = keep ? next : prev;
+  certHist_(other, win);
+  win.tries = tries;
+  delete win.redo;
+  return { lab: win, kept: keep };
 }
 
 /** O‘qituvchi bahosi (gradeOverride) faqat mark_ orqali o‘zgaradi. Talaba saqlaganda yoki
@@ -182,7 +235,7 @@ function getOne_(p) {
       try { labRow = JSON.parse(values[i][17] || "{}"); } catch (e2) { labRow = {}; }
       var ov = labRow.gradeOverride;
       if ((ov == null || ov === "") && values[i].length > 20 && values[i][20] !== "") ov = values[i][20];
-      return { ok: true, found: true, updated: values[i][8], score: values[i][9], gradePoint: values[i][10], gradeOverride: ov === "" ? null : ov };
+      return { ok: true, found: true, updated: values[i][8], score: values[i][9], gradePoint: values[i][10], gradeOverride: ov === "" ? null : ov, from: labFrom_(labRow), done: labDone_(labRow), t1: labRow.t1 || null };
     }
   }
   return { ok: true, found: false };
@@ -654,7 +707,7 @@ function mine_(p) {
     if (String(values[i][1]) !== w.info.sub) continue;
     var lab = {};
     try { lab = JSON.parse(values[i][17] || "{}"); } catch (e) { lab = {}; }
-    labs.push({ id: Number(values[i][7]), title: lab.title || "", score: values[i][9] === "" ? null : values[i][9], point: labPoint_(lab, values[i]) || null, override: lab.gradeOverride == null ? null : lab.gradeOverride, updated: values[i][8] });
+    labs.push({ id: Number(values[i][7]), title: lab.title || "", score: values[i][9] === "" ? null : values[i][9], point: labPoint_(lab, values[i]) || null, override: lab.gradeOverride == null ? null : lab.gradeOverride, updated: values[i][8], from: labFrom_(lab), done: labDone_(lab) });
   }
   return { ok: true, labs: labs };
 }
@@ -793,7 +846,9 @@ function top_(p) {
   var top = list.filter(function (x) { return x.rank <= RANK_TOP_; }).slice(0, RANK_TOP_MAX_).map(function (x) {
     return { rank: x.rank, name: x.name, avatar: x.avatar, kurs: x.kurs, guruh: x.guruh, avg: x.avg, count: x.count, expected: x.expected, score: x.score, me: x.sub === w.info.sub };
   });
-  return { ok: true, top: top, me: me, total: list.length };
+  var out = { ok: true, top: top, me: me, total: list.length };
+  if (w.teacher) out.all = list.map(function (x) { return { rank: x.rank, name: x.name, kurs: x.kurs, guruh: x.guruh, avg: x.avg, count: x.count, expected: x.expected, score: x.score }; });
+  return out;
 }
 
 /* ───────────── Mehmonlar jurnali ─────────────

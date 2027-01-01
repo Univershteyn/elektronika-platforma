@@ -23,20 +23,20 @@
     uz: {
       teachBtn: "Öqituvçi", teacher_panel: "Öqituvçi paneli", journal: "Öqituvçi jurnali",
       tab_journal: "Jurnal", tab_cert: "Sertifikat", tab_guide: "Yöriqnoma", tab_list: "Talabalar", tab_guests: "Mehmonlar", tab_an: "Tahlil", tab_lb: "Reyting", tab_set: "Sozlama",
-      cert_need: "Raqamni yozing.",
+      cert_need: "QR kodni skanerlang yoki raqamni yozing.",
       cert_pulling: "Jurnal yangilanmoqda…",
-      cert_info: "Raqamni yoki sertifikatdagi havolani (QR) yozing. Sayt raqami: TerDPI-EL-2026-R10-… (R — Google bilan kirgan talaba, M — mehmon). Ilova raqami: EL10-2026-…. Röyxatdan ötgan talaba sertifikati şu Google jurnalida saqlanadi, mehmonniki — «Mehmonlar» bölimida (tasdiqlanmagan).",
+      cert_info: "Sertifikatdagi QR kodni telefon kamerasiga tuting — raqam va tasdiqlaş kodi şu QR içida, hamma ma’lumot jurnaldan özi çiqadi.",
       cert_label: "Sertifikat raqami yoki havola",
-      cert_ph: "TerDPI-EL-2026-…",
+      cert_ph: "TerDPI-EL-2027-…",
       cert_go: "Tekşiriş",
       cert_pull: "Jadvaldan yangilaş",
       cert_list: "Jurnalda yozilgan sertifikatlar",
       cert_empty: "Hali sertifikat yozuvi yöq. Talaba sertifikatni yuklab olgaç, jadvalni yangilang.",
       cert_localnote: "Google öqituvçi hisobi yöq. Röyxat faqat şu brauzerdagi jurnal. Boşqa qurilmadagi talaba sertifikati körinmaydi.",
-      cert_st_valid: "Ha — jurnalda bor",
+      cert_st_valid: "✔ Haqiqiy — jurnalda bor",
       cert_st_guest: "Mehmon rejimida olingan — tasdiqlanmagan",
       cert_st_missing: "Bu jurnalda topilmadi",
-      cert_st_old: "Ha — haqiqiy (eski raqam)",
+      cert_st_old: "✔ Haqiqiy — oldingi natija",
       cert_st_revoked: "Sertifikat yöq: baho 2",
       cert_st_badcode: "Tasdiqlaş kodi mos emas",
       cert_st_local: "Jurnalda bor, Google hisobi yöq",
@@ -52,12 +52,12 @@
       cert_note_missing_qr: "QR havoladagi ma’lumot ichki tekşiruvdan ötdi (raqam, ism, ball va kod bir-biriga mos), lekin bu natija şu jurnalda yöq. Bu soxta degani emas.\nMumkin bölgan sabablar:\n• natija jurnalga yetib bormagan (Google kiriş muddati tugagan yoki internet uzilgan);\n• talaba boşqa öqituvçi kodi bilan ulangan.\nNima qiliş kerak: talaba şu laboratoriyani öşa qurilmada qayta oçib, «Jurnalga qayta yuboriş» ni bossin. Söng «Jadvaldan yangilaş» ni bosing.",
       cert_note_qr_edited: "Diqqat: QR havoladagi ma’lumot özgartirilgan (raqam va kodga mos emas). Pastda jurnaldagi asl yozuv körsatilgan — sertifikatdagi ism va ball şunga mos kelişini tekşiring.",
       cert_note_broken_qr: "Havoladagi ma’lumot raqam va tasdiqlaş kodiga mos kelmadi: havola buzilgan yoki qöl bilan özgartirilgan. Raqamning özini yozib köring yoki talabadan asl PDF ni söring.",
-      cert_note_format: "Raqam formati taniş emas. Sayt raqami TerDPI-EL-2026-R10-1A2B3C4D, ilova raqami EL10-2026-AB12CD körinişida böladi. Raqamni sertifikatdan qayta köçiring.",
+      cert_note_format: "Raqam formati taniş emas. Raqam TerDPI-EL-2027-R10-1A2B3C4D, ilovaning eski raqami EL10-2026-AB12CD körinişida böladi. Raqamni sertifikatdan qayta köçiring.",
       cert_note_valid_old: "Eski sertifikat. Raqam jurnalidagi ism, guruh, ID, ball va vaqt bilan mos keldi. Talaba röyxat formasini boşqaça töldirgan bölsa, eski PDF topilmaydi.",
       cert_note_guest: "Bu sertifikat mehmon rejimida yaratilgan. U jurnalga yozilmagan va röyxatdan ötgan talaba hujjati emas. Ism sertifikatning özidagi yozuv — tekşirilmagan.",
-      cert_note_guest_noname: "Raqam mehmon formatida (M). Mehmon sertifikati asosiy jurnalga yozilmaydi, «Mehmonlar» bölimida ham topilmadi.\nMumkin bölgan sabablar: mehmon öqituvçi kodini yozmagan, boşqa öqituvçi kodini yozgan yoki natija yuborilmagan.\nNima qiliş kerak: «Jadvaldan yangilaş» ni bosing. Ism va ballni köriş uçun sertifikatdagi QR havolasini qöying. Mehmon sertifikati baribir tasdiqlanmagan hisoblanadi.",
+      cert_note_guest_noname: "Mehmon sertifikati: Google bilan kirmagan odamga berilgan, ismni özi yozgan. Tasdiqlangan hujjat emas. «Mehmonlar» bölimida ham topilmadi — mehmon öqituvçi kodini yozmagan yoki boşqa öqituvçi kodini yozgan.",
       cert_note_missing: "Bu raqam şu jurnalda yöq.\nMumkin bölgan sabablar: talaba boşqa öqituvçi kodi bilan ulangan, natija jurnalga yetib bormagan yoki sertifikat eski (2026-yil dekabrgaça berilgan PDF markazda saqlanmagan).\nNima qiliş kerak: «Jadvaldan yangilaş» ni bosing va talabadan qaysi öqituvçi kodini yozganini söring.",
-      cert_note_missing_reg: "Bu raqamni sayt Google bilan kirgan talabaga bergan (R belgisi), lekin u şu jurnalda hozirça yöq. Bu soxta degani emas.\nMumkin bölgan sabablar:\n• natija jurnalga yetib bormagan — Google kiriş muddati (1 soat) tugagan yoki internet uzilgan;\n• talaba boşqa öqituvçi kodi bilan ulangan — natija öşa öqituvçining jurnalida;\n• talaba keyin işni qayta bajarib, yangi raqam olgan.\nNima qiliş kerak: talaba şu laboratoriyani öşa telefon yoki kompyuterda qayta oçib, «Jurnalga qayta yuboriş» ni bossin. Söng «Jadvaldan yangilaş» ni bosing. Talabadan qaysi öqituvçi kodini yozganini söring. Sertifikatdagi QR havolasini qöysangiz, ism va ball ham körinadi.",
+      cert_note_missing_reg: "Bu sertifikat Google bilan kirgan talabaga berilgan, lekin u sizning jurnalingizda hozirça yöq. Bu soxta degani emas.\nAvval sertifikatda öqituvçi ismi ostidagi gmailga qarang: u sizniki bölmasa, sertifikatni öşa öqituvçi tekşiradi.\nGmail sizniki bölsa, natija jurnalga hali yetib bormagan: talaba şu laboratoriyani öşa telefon yoki kompyuterda qayta oçib, «Jurnalga qayta yuboriş» ni bossin, söng qaytadan skanerlang.",
       cert_note_revoked: "Jurnalda yozuv bor, lekin joriy baho 2. Bunday natijada sertifikat berilmaydi.",
       cert_note_badcode: "Raqam topildi, lekin tasdiqlaş kodi sertifikatdagisiga mos emas.",
       cert_note_local: "Yozuv şu brauzer jurnalida, lekin Google hisobiga boğlanmagan. Röyxatdan ötgan talaba sertifikati deb tasdiqlanmaydi.",
@@ -225,6 +225,18 @@
     if (lab.gradePoint == null && lab.grade === 2) return 3;
     if (lab.gradePoint == null && lab.grade === 3) return 2;
     return null;
+  }
+  /* Bir iş saytda ham, ilovada ham bajarilgan bölişi mumkin: qaysi natija turgani va barça urinişlar körinadi. */
+  function fromWord(f) { return f === "ilova" ? "ilova" : "sayt"; }
+  function triesHTML(lab) {
+    const U = window.ELAB_UMUMIY;
+    if (!U || !lab) return "";
+    const done = U.labDone(lab), list = (Array.isArray(lab.tries) ? lab.tries : []).filter(Boolean);
+    const day = t => t ? new Date(Number(t)).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
+    let s = done ? ` <span class="tag info">${fromWord(U.labFrom(lab))}</span>` : "";
+    if (list.length > 1) s += `<p style="color:#94a3b8;font-size:12.5px;margin:6px 0 0">Urinişlar: ${list.map(x => `${esc(day(x.t1))} · ${fromWord(x.from)} — ${Number(x.t1) === Number(lab.t1) && fromWord(x.from) === fromWord(U.labFrom(lab)) ? `<b>${esc(x.score)} (jurnalda)</b>` : esc(x.score)}`).join("; ")}. Eng yuqori ball qoladi.</p>`;
+    if (done && lab.redo) s += `<p style="color:#94a3b8;font-size:12.5px;margin:6px 0 0">Qayta bajarmoqda (${fromWord(lab.redo.from)}): ${esc(stepName(lab.redo.step))}.</p>`;
+    return s;
   }
   function pointWord(n) {
     const row = (EL.MEZON || []).find(x => x.n === n);
@@ -751,12 +763,13 @@
       const mark = res.mark != null && res.mark !== "" ? (res.mark + (res.word ? " — " + res.word : "") + (res.certMark != null && Number(res.certMark) !== Number(res.mark) ? " (sertifikatda " + res.certMark + ")" : "")) : "";
       add("Baho", mark);
       add("Sana", res.date);
+      const me = this.google && ["valid", "old", "revoked"].indexOf(res.status) >= 0 && window.ELAB_AUTH && window.ELAB_AUTH.state.account;
+      if (me) add("Öqituvçi (jurnal egasi)", me.name + " · " + me.email);
       add("Sertifikat raqami", res.no);
-      add("Tasdiqlaş kodi", res.code);
       add("Qayerda berilgan", res.via);
       add("Jurnaldagi hozirgi raqam", res.current);
       add("Semestr", res.term ? res.term + " (yopilgan)" : "");
-      return `<div class="cert-res"><p class="st">${esc(title)}</p><div class="tmsg ${tone}" style="white-space:pre-line">${esc(note)}</div>${rows.length ? `<div class="cert-kv">${rows.join("")}</div>` : ""}</div>`;
+      return `<div class="cert-res"><p class="st">${esc(title)}</p><div class="tmsg ${tone}" style="white-space:pre-line">${esc(note)}</div>${res.status === "valid" || res.status === "old" ? `<p style="color:#cbd5e1;font-size:13.5px;margin:8px 0">Qoğozdagi ism, guruh, ball, sana va öqituvçi gmaili pastdagi bilan bir xilligini qarang: yozuv jurnaldan olingan.</p>` : ""}${rows.length ? `<div class="cert-kv">${rows.join("")}</div>` : ""}</div>`;
     },
     paneCert() {
       if (this.google && window.ELAB_AUTH && window.ELAB_AUTH.refreshDrive && !this.certFresh) {
@@ -775,19 +788,21 @@
       if (!C) { pane.innerHTML = `<p class="tmsg err">Tekşiriş moduli yuklanmadi.</p>`; return; }
       const list = C.rows();
       const accTag = r => r.k === "M" || r.status === "guest" ? `<span class="tag warn">Mehmon</span>` : (r.status === "valid" ? `<span class="tag ok">${r.via && r.via.indexOf("Ilova") === 0 ? "Ilova" : "Röyxat"}</span>` : (r.status === "revoked" ? `<span class="tag err">Bekor</span>` : `<span class="tag info">Lokal</span>`));
-      pane.innerHTML = `${this.google ? "" : `<p class="tmsg warn">${esc(tr("cert_localnote"))}</p>`}
-        <div class="tmsg info">${esc(tr("cert_info"))}</div>
+      /* skaner faqat Google bilan kirgan öqituvçida: tekşiruv uning jurnali böyiça böladi */
+      pane.innerHTML = `${this.google ? `<div class="tmsg info">${esc(tr("cert_info"))}</div>
+        <div class="tgrid"><button type="button" id="certScan" style="font-size:16px;padding:13px 20px">📷 Kamera bilan skanerlaş</button>
+        <button type="button" class="sec" id="certPull">${esc(tr("cert_pull"))}</button></div>` : `<p class="tmsg warn">${esc(tr("cert_localnote"))} Kamera bilan tekşiriş uçun Google orqali öqituvçi bölib kiring.</p>`}
         ${this.certMsg ? `<p class="tmsg warn">${esc(this.certMsg)}</p>` : ""}
+        <div id="certOut"></div>
+        <details id="certOld" style="margin:12px 0"><summary style="cursor:pointer;color:#94a3b8;font-size:13.5px">QR kodi yöq eski sertifikat — raqam bilan qidiriş</summary>
         <label for="certQ">${esc(tr("cert_label"))}</label>
         <div class="tgrid">
           <input id="certQ" autocomplete="off" placeholder="${esc(tr("cert_ph"))}" value="${esc(this.certPrefill || "")}" style="flex:1 1 220px;min-width:0">
           <button type="button" id="certGo">${esc(tr("cert_go"))}</button>
-          ${this.google ? `<button type="button" class="sec" id="certPull">${esc(tr("cert_pull"))}</button>` : ""}
-        </div>
-        <div id="certOut"></div>
+        </div></details>
         <h4 style="margin:14px 0 6px">${esc(tr("cert_list"))}</h4>
-        <div class="tscroll"><table class="tt"><thead><tr><th>${esc(tr("cert_col_no"))}</th><th>${esc(tr("cert_col_who"))}</th><th>${esc(tr("cert_col_acc"))}</th><th>${esc(tr("cert_col_lab"))}</th><th>${esc(tr("cert_col_score"))}</th><th>${esc(tr("cert_col_date"))}</th></tr></thead><tbody>
-        ${list.length ? list.map(r => `<tr data-no="${esc(r.no)}" style="cursor:pointer"><td>${esc(r.no)}</td><td><b>${esc(r.name || "—")}</b>${r.email ? `<br><span style="color:#94a3b8">${esc(r.email)}</span>` : ""}</td><td>${accTag(r)}</td><td>${esc(r.lab || "—")}</td><td>${r.score != null ? esc(r.score + "%") : "—"}</td><td>${esc(r.date || "—")}</td></tr>`).join("") : `<tr><td colspan="6" style="color:#94a3b8;padding:14px">${esc(tr("cert_empty"))}</td></tr>`}
+        <div class="tscroll"><table class="tt"><thead><tr><th>${esc(tr("cert_col_who"))}</th><th>${esc(tr("cert_col_acc"))}</th><th>${esc(tr("cert_col_lab"))}</th><th>${esc(tr("cert_col_score"))}</th><th>${esc(tr("cert_col_date"))}</th></tr></thead><tbody>
+        ${list.length ? list.map(r => `<tr data-no="${esc(r.no)}" style="cursor:pointer"><td><b>${esc(r.name || "—")}</b>${r.email ? `<br><span style="color:#94a3b8">${esc(r.email)}</span>` : ""}</td><td>${accTag(r)}</td><td>${esc(r.lab || "—")}</td><td>${r.score != null ? esc(r.score + "%") : "—"}</td><td>${esc(r.date || "—")}</td></tr>`).join("") : `<tr><td colspan="5" style="color:#94a3b8;padding:14px">${esc(tr("cert_empty"))}</td></tr>`}
         </tbody></table></div>`;
       const run = () => {
         const q = document.getElementById("certQ");
@@ -796,7 +811,6 @@
         const raw = q.value;
         const show = warn => {
           const res = C.lookup(raw);
-          if (res && res.no && /^TerDPI-EL-/.test(res.no) && q.value === raw) q.value = res.no;
           this.certPrefill = q.value;
           out.innerHTML = (warn ? `<p class="tmsg warn">${esc(warn)}</p>` : "") + this.certCard(res);
         };
@@ -808,6 +822,8 @@
       };
       document.getElementById("certGo").onclick = run;
       document.getElementById("certQ").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(); } };
+      const scan = document.getElementById("certScan");
+      if (scan) scan.onclick = () => this.scanCert(scan);
       const pull = document.getElementById("certPull");
       if (pull) pull.onclick = () => {
         this.certFresh = false;
@@ -820,11 +836,34 @@
         const q = document.getElementById("certQ");
         q.value = tr.getAttribute("data-no");
         run();
+        document.getElementById("certOut").scrollIntoView({ block: "nearest" });
       });
       if (this.certAutorun && this.certPrefill) {
         this.certAutorun = false;
         run();
       }
+    },
+    /* Kamera oynasi skaner.js da, u faqat şu yerda kerak bölganda yuklanadi. */
+    async scanCert(btn) {
+      if (!this.auth || !this.google) return;
+      try {
+        if (!window.ELAB_SKANER) {
+          btn.disabled = true;
+          await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "skaner.js?v=193"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+        }
+      } catch (e) { alert("Skaner yuklanmadi. Internetni tekşirib, qayta urinib köring."); return; }
+      finally { btn.disabled = false; }
+      const C = window.ELAB_CERT, dlg = document.getElementById("teacher");
+      dlg.addEventListener("close", () => window.ELAB_SKANER.close(), { once: true });
+      window.ELAB_SKANER.open(dlg, C.isOurs, text => {
+        if (this.tab !== "cert") return;
+        this.certPrefill = text;
+        this.certAutorun = true;
+        this.certMsg = "";
+        /* jurnal nusxasida bor bölsa — darrov; yöq bölsa, avval jadval yangilanadi (yaqinda berilgan sertifikat) */
+        if (!C.settled(C.lookup(text))) this.certFresh = false;
+        this.paneCert();
+      });
     },
     groupsOf(rows) {
       const g = [...new Set(rows.map(r => r.group).filter(Boolean))];
@@ -836,7 +875,9 @@
       const rows = this.students();
       const gs = this.groupsOf(all);
       const pane = document.getElementById("tPane");
+      const full = this.google && window.ELAB_AUTH && !window.ELAB_AUTH.mock;
       pane.innerHTML = `<div class="tmsg info">${esc(tr("tp_info"))}</div>
+        <div class="tmsg info">Sayt va ilova bitta jurnalga yozadi: laboratoriya bahosi ikkalasida bir xil. Bitta iş ikkala joyda bajarilsa, <b>eng yuqori ball</b> qoladi.${full ? ` Ma’ruza testlari, mustaqil ta’lim, oraliq va yakuniy nazorat bilan: <a style="display:inline-block;padding:5px 12px;border-radius:6px;text-decoration:none;margin-top:4px;background:#2563eb;color:#fff" href="../ilova/?jurnal=1" target="_blank" rel="noopener">Töliq baholar jurnali</a>` : ""}</div>
         <div class="tgrid"><label>${esc(tr("tp_filter"))} <select id="tGrp"><option value="">${esc(tr("tp_all"))}</option>${gs.map(g => `<option ${g === this.group ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
         <button type="button" id="xPdf">📄 ${esc(tr("tp_pdf"))}</button>
         <button type="button" class="sec" id="xCsv">${esc(tr("tp_csv"))}</button>
@@ -845,19 +886,19 @@
         <label class="sec" style="padding:7px 14px;border-radius:6px;cursor:pointer">${esc(tr("tp_import"))}<input id="xImp" type="file" accept="application/json,.json" hidden></label>
         <button type="button" class="sec" id="tOut" style="margin-left:auto">${esc(tr("tp_logout"))}</button></div>
         <p style="color:#94a3b8;font-size:12.5px">${esc(tr("tp_legend"))}</p>
-        <div class="tscroll"><table class="tt"><thead><tr><th>${esc(tr("tp_student"))}</th><th>${esc(tr("tp_group"))}</th>${Array.from({ length: 14 }, (_, i) => `<th>${i + 1}</th>`).join("")}<th>${esc(tr("tp_avg"))}</th></tr></thead><tbody>
+        <div class="tscroll"><table class="tt"><thead><tr><th>${esc(tr("tp_student"))}</th><th>${esc(tr("tp_group"))}</th>${Array.from({ length: 14 }, (_, i) => `<th>${i + 1}</th>`).join("")}<th>${esc(tr("tp_avg"))}</th><th>Lab /8</th></tr></thead><tbody>
         ${rows.length ? rows.map(r => {
           let sum = 0, n = 0;
           const cells = [];
           for (let i = 1; i <= 14; i++) {
             const lab = r.labs && r.labs[i];
             const pt = shownPoint(lab);
-            if (lab && lab.done && pt != null) { sum += pt; n++; cells.push(`<td class="jcell done" title="${esc(pointWord(pt) + (lab.gradeOverride ? " · öqituvçi" : "") + (lab.fromGuest ? " · mehmondan öthazilgan" : "") + (lab.score != null ? " · ball " + lab.score : ""))}">${pt}${lab.fromGuest ? "<sup>M</sup>" : ""}</td>`); }
+            if (lab && lab.done && pt != null) { sum += pt; n++; cells.push(`<td class="jcell done" title="${esc(pointWord(pt) + (lab.gradeOverride ? " · öqituvçi" : "") + (lab.fromGuest ? " · mehmondan öthazilgan" : "") + (lab.score != null ? " · ball " + lab.score : "") + " · " + fromWord(window.ELAB_UMUMIY.labFrom(lab)) + (Array.isArray(lab.tries) && lab.tries.length > 1 ? " · " + lab.tries.length + " uriniş" : ""))}">${pt}${lab.fromGuest ? "<sup>M</sup>" : ""}</td>`); }
             else if (lab) cells.push(`<td class="jcell prog" title="${esc(stepName(lab.step))}">${lab.step}</td>`);
             else cells.push(`<td class="jcell">—</td>`);
           }
-          return `<tr><td><b>${esc(r.name)}</b><br><span style="color:#94a3b8">ID ${esc(r.id)}</span></td><td>${esc(r.group)}</td>${cells.join("")}<td class="jcell">${n ? Math.round(sum / n) : "—"}</td></tr>`;
-        }).join("") : `<tr><td colspan="17" style="color:#94a3b8;padding:18px">${esc(tr("tp_empty"))}</td></tr>`}
+          return `<tr><td><b>${esc(r.name)}</b><br><span style="color:#94a3b8">ID ${esc(r.id)}</span></td><td>${esc(r.group)}</td>${cells.join("")}<td class="jcell">${n ? (sum / n).toFixed(1) : "—"}</td><td class="jcell">${n ? (Math.round(sum * 800 / 70) / 100).toFixed(2) : "—"}</td></tr>`;
+        }).join("") : `<tr><td colspan="18" style="color:#94a3b8;padding:18px">${esc(tr("tp_empty"))}</td></tr>`}
         </tbody></table></div><div id="impMsg"></div>`;
       const grp = document.getElementById("tGrp");
       grp.onchange = () => { this.group = grp.value; this.render(); };
@@ -886,7 +927,7 @@
           const items = (lab.baho && lab.baho.items) || lab.criteria || [];
           const checks = items.map(it => `<li class="${it.met ? "baho-ok" : "baho-no"}">${it.met ? "✔" : "✘"} ${esc(it.name)} — ${esc(it.detail || "")}</li>`).join("");
           const ov = lab.gradeOverride || "";
-          return `<div class="card"><b>${id}. ${esc(title)}</b><br>${lab.done ? `<span class="tag ok">${esc(tr("tp_done"))}</span>` : `<span class="tag info">${esc(stepName(lab.step))}</span>`} ${pt != null ? `<b>${pt} — ${esc(pointWord(pt))}${lab.score != null ? " · " + lab.score + "%" : ""}</b>` : ""}${lab.gradeOverride ? ` <span class="tag warn">öqituvçi</span>` : ""}${lab.fromGuest ? ` <span class="tag warn" title="${esc("Mehmon: " + (lab.fromGuest.name || "") + (lab.fromGuest.at ? " · " + String(lab.fromGuest.at).slice(0, 10) : ""))}">mehmondan öthazilgan</span>` : ""}${pt === 2 ? ` <span class="tag err">sertifikat yöq</span>` : ""}<br><small>${esc(tr("tp_tests"))}: ${lab.preOk == null ? "—" : lab.preOk + "/" + lab.preN} · ${lab.postOk == null ? "—" : lab.postOk + "/" + lab.postN}</small>${text ? `<p>${esc(text.t)}</p>` : ""}${checks ? `<ul class="baho-list">${checks}</ul>` : ""}<label>Baho <select data-ov="${esc(String(id))}"><option value="" ${ov === "" ? "selected" : ""}>Avtomatik${lab.gradeAuto ? " (" + lab.gradeAuto + ")" : ""}</option>${[5, 4, 3, 2].map(n => `<option value="${n}" ${String(ov) === String(n) ? "selected" : ""}>${n} ${esc(pointWord(n))}</option>`).join("")}</select></label>${calc ? `<table class="tt" style="margin-top:6px"><tr><th>${esc(tr("h_formula"))}</th><th>${esc(tr("tp_score"))}</th><th></th><th></th></tr>${calc}</table>` : ""}</div>`;
+          return `<div class="card"><b>${id}. ${esc(title)}</b><br>${lab.done ? `<span class="tag ok">${esc(tr("tp_done"))}</span>` : `<span class="tag info">${esc(stepName(lab.step))}</span>`} ${pt != null ? `<b>${pt} — ${esc(pointWord(pt))}${lab.score != null ? " · " + lab.score + "%" : ""}</b>` : ""}${lab.gradeOverride ? ` <span class="tag warn">öqituvçi</span>` : ""}${lab.fromGuest ? ` <span class="tag warn" title="${esc("Mehmon: " + (lab.fromGuest.name || "") + (lab.fromGuest.at ? " · " + String(lab.fromGuest.at).slice(0, 10) : ""))}">mehmondan öthazilgan</span>` : ""}${pt === 2 ? ` <span class="tag err">sertifikat yöq</span>` : ""}${triesHTML(lab)}<br><small>${esc(tr("tp_tests"))}: ${lab.preOk == null ? "—" : lab.preOk + "/" + lab.preN} · ${lab.postOk == null ? "—" : lab.postOk + "/" + lab.postN}</small>${text ? `<p>${esc(text.t)}</p>` : ""}${checks ? `<ul class="baho-list">${checks}</ul>` : ""}<label>Baho <select data-ov="${esc(String(id))}"><option value="" ${ov === "" ? "selected" : ""}>Avtomatik${lab.gradeAuto ? " (" + lab.gradeAuto + ")" : ""}</option>${[5, 4, 3, 2].map(n => `<option value="${n}" ${String(ov) === String(n) ? "selected" : ""}>${n} ${esc(pointWord(n))}</option>`).join("")}</select></label>${calc ? `<table class="tt" style="margin-top:6px"><tr><th>${esc(tr("h_formula"))}</th><th>${esc(tr("tp_score"))}</th><th></th><th></th></tr>${calc}</table>` : ""}</div>`;
         }).join("");
         pane.innerHTML = `<button type="button" class="sec" id="tBack">${esc(tr("tp_back"))}</button>
           <h3 style="margin:10px 0 4px">${esc(r.name)}</h3><p style="color:#94a3b8">${esc(r.group)} · ID ${esc(r.id)} · AI: ${r.ai || 0}</p>
@@ -1023,7 +1064,7 @@
           for (let i = 1; i <= 14; i++) {
             const lab = g.labs && g.labs[i];
             const pt = shownPoint(lab);
-            if (lab && lab.done && pt != null) { sum += pt; n++; cells.push(`<td class="jcell done" title="${esc(pointWord(pt) + " · tasdiqlanmagan" + (lab.score != null ? " · ball " + lab.score : ""))}">${pt}</td>`); }
+            if (lab && lab.done && pt != null) { sum += pt; n++; cells.push(`<td class="jcell done" title="${esc(pointWord(pt) + " · tasdiqlanmagan" + (lab.score != null ? " · ball " + lab.score : "") + " · " + fromWord(window.ELAB_UMUMIY.labFrom(lab)) + (Array.isArray(lab.tries) && lab.tries.length > 1 ? " · " + lab.tries.length + " uriniş" : ""))}">${pt}</td>`); }
             else if (lab) cells.push(`<td class="jcell prog" title="${esc(stepName(lab.step))}">${esc(lab.step)}</td>`);
             else cells.push(`<td class="jcell">—</td>`);
           }
@@ -1069,12 +1110,28 @@
       document.getElementById("tPane").innerHTML = avgItems.length ? bars(tr("an_avg"), avgItems) + bars(tr("an_fin"), nItems) + (wItems.length ? bars(tr("an_wrong"), wItems) : "") : `<p class="tmsg warn">${esc(tr("an_none"))}</p>`;
     },
     paneLb() {
-      const rows = Object.values(this.store().students).map(r => {
-        const labs = Object.values(r.labs || {}).filter(l => l.done && l.score != null);
-        const mean = labs.length ? labs.reduce((s, l) => s + l.score, 0) / labs.length : null;
-        return { r, n: labs.length, mean };
-      }).filter(x => x.n).sort((a, b) => b.mean - a.mean);
-      document.getElementById("tPane").innerHTML = rows.length ? `<table class="tt"><thead><tr><th>#</th><th>${esc(tr("tp_student"))}</th><th>${esc(tr("tp_group"))}</th><th>${esc(tr("lb_done"))}</th><th>${esc(tr("lb_mean"))}</th></tr></thead><tbody>${rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.r.name)}</td><td>${esc(x.r.group)}</td><td>${x.n}</td><td><b>${Math.round(x.mean)}</b></td></tr>`).join("")}</tbody></table>` : `<p class="tmsg warn">${esc(tr("an_none"))}</p>`;
+      const pane = document.getElementById("tPane"), U = window.ELAB_UMUMIY, A = window.ELAB_AUTH;
+      const draw = (rows, note) => {
+        pane.innerHTML = `<p class="tmsg info">${esc(note)}</p>` + (rows.length ? `<div class="tscroll"><table class="tt"><thead><tr><th>#</th><th>${esc(tr("tp_student"))}</th><th>${esc(tr("tp_group"))}</th><th>Baholangan iş</th><th>Örtaça baho</th><th>${esc(tr("lb_mean"))}</th></tr></thead><tbody>${rows.map(x => `<tr><td>${x.rank}</td><td>${esc(x.name)}</td><td>${esc(x.group || U.person(x).group)}</td><td>${x.count}${x.expected ? " / " + x.expected : ""}</td><td><b>${Number(x.avg).toFixed(2)}</b></td><td>${x.score}</td></tr>`).join("")}</tbody></table></div>` : `<p class="tmsg warn">${esc(tr("an_none"))}</p>`);
+      };
+      /* Google jurnali yöq bölsa — şu brauzerdagi laboratoriyalardan, öşa qoida bilan */
+      const local = () => U.rankList(Object.values(this.store().students).map(r => {
+        const x = { sub: r.id, name: r.name, kurs: r.kurs || "", guruh: r.guruh || r.group || "", marks: {}, scores: [] };
+        Object.keys(r.labs || {}).forEach(id => { const l = r.labs[id], pt = l && l.done && shownPoint(l); if (pt) { x.marks["lab-" + id] = pt; if (l.score != null) x.scores.push(Number(l.score)); } });
+        return x;
+      })).map(x => Object.assign(x, { group: (this.store().students[nid(x.sub)] || {}).group || "" }));
+      const rule = "Örtaça baho = baholar yiğindisi / guruhda boşlangan işlar soni; topşirilmagan iş 0 bölib kiradi. ";
+      if (!this.google || !A || !A.ranking) { draw(local(), rule + "Şu brauzerdagi laboratoriyalar böyiça."); return; }
+      pane.innerHTML = `<p class="tmsg info">Reyting hisoblanmoqda…</p>`;
+      const mine = this.lbN = (this.lbN || 0) + 1;
+      A.ranking().then(r => {
+        if (this.tab !== "lb" || mine !== this.lbN) return;
+        draw((r && (r.all || r.top)) || [], rule + "Laboratoriya va nazoratlar birga — ilovadagi reyting bilan bir xil.");
+      }).catch(e => {
+        if (this.tab !== "lb" || mine !== this.lbN) return;
+        console.warn(e);
+        draw(local(), "Jurnal hozir javob bermadi. Vaqtinça faqat laboratoriyalar böyiça körsatilyapti. " + rule);
+      });
     },
     paneGuide() {
       const note = lang() === "uz" ? "" : tr("guide_lang");
@@ -1173,10 +1230,10 @@
         </ol>
 
         <h3 id="yCert">Sertifikatni tekşiriş</h3>
-        <p><span class="ybtn">Sertifikat</span> bölimi faqat öqituvçi panelida oçiladi. Raqamni yozing, tasdiqlaş kodini qöşing yoki sertifikatdagi QR havolasini joylang.</p>
+        <p><span class="ybtn">Sertifikat</span> bölimi faqat öqituvçi panelida oçiladi. Telefonda saytga şu Gmail bilan kiring, <span class="ybtn">📷 Kamera bilan skanerlaş</span> ni bosing va sertifikatdagi QR kodni ramkaga tuting. Raqam va tasdiqlaş kodi QR içida, qölda yozilmaydi. Öqituvçi ismi ostida jurnal egasining gmaili turadi.</p>
         <p>Talaba Google hisobi va sinf kodi bilan kirib sertifikatni yuklab olsa, raqam şu talabaning jurnal yozuviga tuşadi. Unda ism, ball, baho, sana va laboratoriya işi körinadi. Hisob «Röyxatdan ötgan talaba» deb turadi va elektron poçta Google hisobidan olinadi.</p>
-        <p>Mehmon sertifikatida qizil yozuv bor: «Mehmon rejimida olingan — tasdiqlanmagan». Raqam M harfi bilan boşlanadi. U jurnalga yozilmaydi. Tekşiruvda şu yozuv çiqadi; QR dagi ism sertifikatning özidagi da’vo, u tasdiqlanmagan.</p>
-        <p>Jurnalda yöq raqam tasdiqlangan hisoblanmaydi. Eski PDF (şu yangilanişdan oldin) markazda saqlanmagan — u faqat jurnalidagi ism, guruh, ID, ball va vaqt aynan mos kelsa topiladi. Jurnal skriptini yangilaş şart emas: sertifikat iş yozuvining içida ketadi.</p>
+        <p>Mehmon sertifikatida qizil yozuv bor: «Mehmon rejimida olingan — tasdiqlanmagan». U asosiy jurnalga yozilmaydi, skanerlaganda ham «Mehmon — tasdiqlanmagan» çiqadi.</p>
+        <p>Jurnalda yöq sertifikat tasdiqlangan hisoblanmaydi. QR kodi yöq eski sertifikat raqami bilan qidiriladi. Eski PDF (şu yangilanişdan oldin) markazda saqlanmagan — u faqat jurnalidagi ism, guruh, ID, ball va vaqt aynan mos kelsa topiladi. Jurnal skriptini yangilaş şart emas: sertifikat iş yozuvining içida ketadi.</p>
 
         <h3 id="y8">8. Drive dan yangilaş va eksport</h3>
         <ol>

@@ -19,7 +19,11 @@
     try { return JSON.parse(localStorage.getItem(KEY) || "null") || {}; } catch (e) { return {}; }
   }
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
+  const U = window.ELAB_UMUMIY;
   let state = load();
+  /* veb-ilovada (elektronika-tdpi.uz/ilova) kirilgan bo‘lsa, shu hisob bilan davom etiladi */
+  const share = () => { if (!MOCK) U.shareSession("sayt", state); };
+  if (!MOCK) { const from = U.takeSession("sayt", state); if (from) { Object.assign(state, from); save(state); } }
   let picking = false;
   let guestForm = false;
 
@@ -142,7 +146,9 @@
         if (!check) throw e;
         const got = await jsonp(url, { action: "get", code: body.code, lab: body.lab && body.lab.id, idToken: body.idToken });
         const score = body.lab && body.lab.score;
-        if (!got || !got.ok || !got.found || score == null || String(got.score) !== String(score)) throw e;
+        if (!got || !got.ok || !got.found) throw e;
+        if (got.done && (score == null || Number(got.score) > Number(score))) return Object.assign(got, { kept: true, best: { from: got.from, score: got.score, mark: got.gradePoint, t1: got.t1 } });
+        if (score == null || String(got.score) !== String(score)) throw e;
         return got;
       }
       if (ack && ack.closed) throw Object.assign(new Error("Jurnal yopilgan"), { closed: String(ack.closed) });
@@ -179,6 +185,11 @@
     },
     async version(url) {
       return jsonp(url, { action: "version" });
+    },
+    async top(url, token, code) {
+      const r = await jsonp(url, { action: "top", code: code, idToken: token });
+      if (!r || !r.ok) throw new Error((r && r.error) || "Reyting olinmadi");
+      return r;
     },
     async guest(url, body) {
       const ack = await postJson(url, body, POST_MS);
@@ -283,13 +294,28 @@
       const m = loadMock();
       const sh = m.sheets[code];
       if (!sh) throw new Error("Jurnal topilmadi");
-      const lab = JSON.parse(JSON.stringify(body.lab || {}));
-      const key = info.sub + "|" + lab.id;
-      mergeCertHist(sh.rows[key] && sh.rows[key].lab, lab);
-      if (sh.rows[key]) keepOverride(sh.rows[key].lab, lab);
+      let lab = JSON.parse(JSON.stringify(body.lab || {}));
+      const key = info.sub + "|" + lab.id, had = sh.rows[key];
+      const m1 = U.mergeLab(had && had.lab, lab);
+      lab = m1.lab;
+      if (m1.kept) { had.lab = lab; saveMock(m); return { ok: true, sub: info.sub, lab: lab.id, kept: true, best: U.tryOf(lab) }; }
+      if (had) keepOverride(had.lab, lab);
       sh.rows[key] = { sub: info.sub, email: info.email, ism: body.ism, familiya: body.familiya, kurs: body.kurs, guruh: body.guruh, lab: lab, updated: new Date().toISOString() };
       saveMock(m);
-      return { ok: true, found: true };
+      return { ok: true, sub: info.sub, lab: lab.id, kept: false, best: U.labDone(lab) ? U.tryOf(lab) : null };
+    },
+    async top(url, token, code) {
+      const m = loadMock(), sh = m.sheets[String(code || "").toUpperCase()], by = {};
+      if (!sh) throw new Error("code");
+      Object.values(sh.rows || {}).forEach(r => {
+        const pt = Number(r.lab.gradeOverride) || Number(r.lab.gradePoint);
+        if (!(pt >= 2 && pt <= 5)) return;
+        const x = by[r.sub] = by[r.sub] || { sub: r.sub, name: U.person(r).name, kurs: r.kurs, guruh: r.guruh, marks: {}, pending: {}, scores: [] };
+        x.marks["lab-" + r.lab.id] = pt;
+        if (r.lab.score != null) x.scores.push(Number(r.lab.score));
+      });
+      const all = U.rankList(Object.values(by));
+      return { ok: true, top: all.filter(x => x.rank <= 10).slice(0, 15), all: all, total: all.length };
     },
     async list(url, token) {
       const info = jwtPayload(token);
@@ -347,7 +373,7 @@
       if (!sh) return { ok: false, error: "code" };
       const row = sh.rows[info.sub + "|" + lab];
       if (!row || !row.lab) return { ok: true, found: false };
-      return { ok: true, found: true, score: row.lab.score, gradeOverride: row.lab.gradeOverride == null ? null : row.lab.gradeOverride };
+      return { ok: true, found: true, score: row.lab.score, gradePoint: row.lab.gradePoint, gradeOverride: row.lab.gradeOverride == null ? null : row.lab.gradeOverride, from: U.labFrom(row.lab), done: U.labDone(row.lab), t1: row.lab.t1 || null };
     },
     async version(url) {
       return MOCK_LEGACY ? { ok: true, v: 2 } : { ok: true, v: 2, guest: 1 };
@@ -404,7 +430,6 @@
   };
   const api = () => MOCK ? mock : net;
 
-  /* Qator ustiga yozilganda avvalgi sertifikat raqamlari certHist da qoladi (jurnal skripti ham shunday qiladi). */
   /* Apps Script keepOverride_ nusxasi: o‘qituvchi bahosi talaba qayta yuborganda o‘chmaydi. */
   function keepOverride(prev, lab) {
     if (!lab) return lab;
@@ -417,26 +442,6 @@
     if (point >= 2 && point <= 5) { lab.gradePoint = point; lab.grade = 5 - point; }
     return lab;
   }
-  function mergeCertHist(prev, lab) {
-    if (!prev || !lab) return lab;
-    const seen = {};
-    const out = [];
-    const cur = lab.cert && (lab.cert.no || (typeof lab.cert === "string" ? lab.cert : ""));
-    if (cur) seen[cur] = true;
-    const add = c => {
-      if (!c) return;
-      if (typeof c === "string") c = { no: c };
-      if (!c.no || seen[c.no]) return;
-      seen[c.no] = true;
-      out.push(c);
-    };
-    (Array.isArray(lab.certHist) ? lab.certHist : []).forEach(add);
-    (Array.isArray(prev.certHist) ? prev.certHist : []).forEach(add);
-    add(prev.cert);
-    if (out.length) lab.certHist = out.slice(-10);
-    return lab;
-  }
-
   function allowJournal() { return state.mode === "student" || state.mode === "teacher"; }
 
   function css() {
@@ -452,6 +457,8 @@
 .gcard label{display:block;font-size:13px;margin:8px 0 4px}
 .gcard input,.gcard select{width:100%;box-sizing:border-box}
 .grow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.gother{margin-top:16px;padding-top:12px;border-top:1px solid #334155}
+.gother p{margin:0}.gother .grow{margin-top:8px}
 .gbig{font-size:32px;letter-spacing:.18em;font-weight:800;color:#fde68a;margin:8px 0}
 #gChip{font-size:12px;color:#cbd5e1;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gnote{margin:0 0 8px;font-size:13px;color:#fde68a}
@@ -480,6 +487,13 @@
         <div class="grow">
           <button type="button" id="gAsTeacher">Men öqituvçiman</button>
           <button type="button" class="sec" id="gAsStudent">Men talabaman</button>
+        </div>
+        <div class="gother">
+          <p>Adaşib boşqa hisobni tanladingizmi?</p>
+          <div class="grow">
+            <button type="button" class="sec" id="gOther">Boşqa hisobdan kiriş</button>
+            <button type="button" class="sec" id="gRoleGuest">Mehmon sifatida davom etiş</button>
+          </div>
         </div>
       </div>
       <div class="gcard" id="gForm" hidden>
@@ -527,6 +541,9 @@
       if (window.TEACH && window.TEACH.Teacher) window.TEACH.Teacher.open();
     };
     document.getElementById("gAsStudent").onclick = () => { state.mode = "student"; save(state); paint(); };
+    /* Adaşib tanlangan hisob unutiladi: boşqasi tanlanadi yoki hisobsiz (mehmon) davom etiladi. */
+    document.getElementById("gOther").onclick = () => signOut();
+    document.getElementById("gRoleGuest").onclick = () => { signOut(true); };
     document.getElementById("gBack").onclick = () => { state.mode = null; save(state); paint(); };
     document.getElementById("gJoin").onclick = () => joinStudent();
     document.getElementById("gSignOut").onclick = () => { picking = false; signOut(); };
@@ -661,12 +678,19 @@
     if (!resp || !resp.credential) return;
     const info = jwtPayload(resp.credential);
     const keep = !!(credWait && credWait.keepMode);
+    /* belgini yangilaşda boşqa hisob tanlansa, natija boşqa odamning nomiga ketib qolardi */
+    if (keep && state.account && state.account.sub && info.sub !== state.account.sub) {
+      const m = document.getElementById("gRenewMsg");
+      if (m) m.textContent = "Bu boşqa hisob: " + info.email + ". Natija " + state.account.email + " hisobiga tegişli — şu hisobni tanlang. Hisobni almaştiriş uçun yuqoridagi hisob tugmasini bosib, «Çiqiş» ni tanlang.";
+      return;
+    }
     state.account = { sub: info.sub, email: info.email, name: info.name || info.email, token: resp.credential, tokenAt: Date.now() };
     if (!keep) state.mode = null;
     save(state);
     const waiting = credWait;
     credWait = null;
     if (waiting) waiting.resolve(resp.credential);
+    if (keep) share();
     if (!keep) paint();
   }
   function gisInit() {
@@ -719,12 +743,43 @@
     save(state);
     paint();
   }
-  function signOut() {
+  function signOut(asGuest) {
     state = { mode: null, account: null, student: null, teacher: null, keptTeacher: state.teacher && state.account ? { email: state.account.email, teacher: state.teacher } : (state.keptTeacher || null), lastGuest: state.lastGuest || null };
     picking = false;
-    guestForm = false;
+    guestForm = asGuest === true;
+    /* keyingi odamga oldingisining ismi yozilib qolmasin */
+    ["gIsm", "gFam"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    ["gFormMsg", "gGuestMsg"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = ""; });
+    /* Google oldingi hisobni özi tanlab yubormasin */
+    try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) { }
     save(state);
+    share();
     paint();
+  }
+  /* Bitta brauzerda hisob almaşsa, oldingi odamning işi yangisining nomidan ketib qolmasin: iş egasi
+     bilan çetga olinadi, u qayta kirsa tiklanadi. Mehmon boşlagan iş esa keyin kirilgan hisobga ötadi. */
+  function bindWork() {
+    const S = window.ELAB && window.ELAB.S;
+    if (!S) return false;
+    const me = state.mode === "student" && state.student && state.account ? String(state.account.sub) : state.mode === "guest" ? "" : null;
+    if (me === null) return false;
+    const st = S.student, all = S.others || {}, key = me || "mehmon";
+    const had = st ? String(st.sub || (/^\d{15,}$/.test(String(st.id || "")) ? st.id : "")) : "";
+    let changed = false;
+    if (st ? had !== me && (had || all[key]) : all[key]) {
+      if (st) all[had || "mehmon"] = { student: st, labs: S.labs || {}, labId: S.labId || null, at: Date.now() };
+      const mine = all[key] || {};
+      delete all[key];
+      S.student = mine.student || null;
+      S.labs = mine.labs || {};
+      S.labId = mine.student ? mine.labId || null : null;
+      Object.keys(all).sort((a, b) => all[b].at - all[a].at).slice(12).forEach(k => delete all[k]);
+      S.others = all;
+      changed = true;
+    }
+    if (S.student && me && S.student.sub !== me) { S.student.sub = me; changed = true; }
+    if (changed) try { localStorage.setItem("elektronika_lab_v1", JSON.stringify(S)); } catch (e) { console.warn(e); }
+    return changed;
   }
 
   async function joinStudent() {
@@ -740,8 +795,10 @@
     try {
       const found = await api().lookup(code);
       state.mode = "student";
-      state.student = { ism: ism, familiya: familiya, kurs: kurs, guruh: guruh, code: code, endpoint: found.url, teacherName: found.teacherName || found.teacherEmail || "" };
+      state.student = { ism: ism, familiya: familiya, kurs: kurs, guruh: guruh, code: code, endpoint: found.url, teacherName: found.teacherName || found.teacherEmail || "", teacherEmail: found.teacherEmail || "" };
       save(state);
+      share();
+      bindWork();
       paint();
       if (window.ELAB && window.ELAB.render) window.ELAB.render();
     } catch (e) { msg.textContent = e.message || "Kod qabul qilinmadi"; }
@@ -769,6 +826,7 @@
       guestForm = false;
       guestLast = {}; guestKey = "";
       save(state);
+      bindWork();
       paint();
       if (window.ELAB && window.ELAB.render) window.ELAB.render();
     };
@@ -782,7 +840,7 @@
       try { const v = await api().version(found.url); legacy = !(v && v.ok && v.guest); } catch (e) { legacy = false; }
       const last = state.lastGuest;
       const same = last && last.gid && last.code === code && nid(last.ism + last.familiya) === nid(ism + familiya);
-      enter({ ism: ism, familiya: familiya, kurs: kurs, guruh: guruh, code: code, endpoint: found.url, teacherName: found.teacherName || found.teacherEmail || "", gid: same ? last.gid : makeGid(), legacy: legacy });
+      enter({ ism: ism, familiya: familiya, kurs: kurs, guruh: guruh, code: code, endpoint: found.url, teacherName: found.teacherName || found.teacherEmail || "", teacherEmail: found.teacherEmail || "", gid: same ? last.gid : makeGid(), legacy: legacy });
     } catch (e) { msg.textContent = e.message || "Kod qabul qilinmadi"; }
   }
   function guestReady() {
@@ -866,6 +924,7 @@
     state.codeCheck = false;
     state.teacher = { code: code, endpoint: endpoint, linked: true };
     save(state);
+    share();
     return code;
   }
   async function teacherToken() {
@@ -938,6 +997,7 @@
         state.lookup = { status: "ok", error: "" };
         state.syncMsg = "";
         save(state);
+        share();
         if (state.codeCheck) { const tok = await freshIdToken(false); if (tok) await syncCode(tok); }
         try { await refreshDrive(); } catch (e) { state.syncMsg = e.message || "Jadval yangilanmadi"; save(state); }
         return state.teacher;
@@ -1039,8 +1099,9 @@
         if (ov >= 2 && ov <= 5) lab.gradeOverride = ov;
       } catch (e) { }
     }
+    let ack = null;
     try {
-      await api().result(state.student.endpoint, {
+      ack = await api().result(state.student.endpoint, {
         action: "result", idToken: token, code: state.student.code,
         ism: state.student.ism, familiya: state.student.familiya, kurs: state.student.kurs, guruh: state.student.guruh, lab: lab
       }, tries > 0);
@@ -1051,7 +1112,7 @@
       throw e;
     }
     state.lastSync = Date.now();
-    syncSet(labId, { ok: true, busy: false, err: "", cert: certNo, stage: stage, tries: 0 });
+    syncSet(labId, { ok: true, busy: false, err: "", cert: certNo, stage: stage, tries: 0, best: ack && ack.kept && ack.best ? ack.best : null });
     retryN = 0;
     return { ok: true, lab: labId };
   }
@@ -1108,11 +1169,16 @@
   function syncHtml(labId) {
     const s = (state.sync || {})[labId];
     const btn = ` <button type="button" class="sec" data-gresend="1">Jurnalga qayta yuboriş</button>`;
-    if (!s || s.busy) return "Sertifikat raqami öqituvçi jurnaliga yuborilmoqda…";
-    if (s.ok) return "✓ Natija va sertifikat raqami öqituvçi jurnaliga yozildi (" + hhmm(s.at) + ").";
+    if (!s || s.busy) return "Sertifikat öqituvçi jurnaliga yozilmoqda…";
+    if (s.ok && s.best) return "✓ " + bestText(s.best) + " Sertifikat şu natija uçun beriladi (" + hhmm(s.at) + ").";
+    if (s.ok) return "✓ Natija va sertifikat öqituvçi jurnaliga yozildi (" + hhmm(s.at) + ").";
     if (s.err === "closed") return `<span class="bad">⚠ «${esc(s.closed)}» yopilgan: bu kod bilan yangi natija qabul qilinmaydi. Öqituvçidan yangi kodni olib, hisobingizni şu kod bilan qayta ulang.</span>` + btn;
     const why = s.err === "token" ? "Google kiriş muddati tugagan." : "Internet yoki jurnal javob bermadi." + (retryTimer ? " Sahifa oçiq tursa, özi qayta yuboriladi." : "");
     return `<span class="bad">⚠ Natija öqituvçi jurnaliga yetib bormadi. ${why} Yuborilmaguniça öqituvçi bu sertifikatni tekşira olmaydi.</span>` + btn;
+  }
+  /* Bitta iş saytda ham, ilovada ham bajarilsa: jurnalda eng yaxşi natija qoladi */
+  function bestText(b) {
+    return "Jurnalda şu işning yuqoriroq natijasi turibdi: " + b.score + " ball" + (b.mark ? ", baho " + b.mark : "") + " (" + (b.from === "ilova" ? "ilovada" : "saytda") + " topşirilgan).";
   }
   function hhmm(t) { return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
   function paintSync() {
@@ -1123,8 +1189,9 @@
     const bar = document.getElementById("gSyncBar");
     if (!bar) return;
     const ids = unsent().filter(id => { const s = (state.sync || {})[id]; return s && !s.ok && !s.busy; });
-    bar.hidden = !ids.length;
-    bar.innerHTML = ids.length ? `⚠ ${ids.map(id => id + "-laboratoriya").join(", ")} natijasi öqituvçi jurnaliga yetib bormagan${retryTimer ? ", özi qayta yuboriladi" : ""}. <button type="button" class="sec" data-gresend="1">Jurnalga qayta yuboriş</button>` : "";
+    const now = S && S.labId && (state.sync || {})[S.labId], best = !ids.length && ld && now && now.ok && now.best;
+    bar.hidden = !ids.length && !best;
+    bar.innerHTML = best ? esc(bestText(best)) + (ld.t1 ? "" : " Işni qayta bajarsangiz, bahongiz pasaymaydi: eng yaxşi natija qoladi.") : ids.length ? `⚠ ${ids.map(id => id + "-laboratoriya").join(", ")} natijasi öqituvçi jurnaliga yetib bormagan${retryTimer ? ", özi qayta yuboriladi" : ""}. <button type="button" class="sec" data-gresend="1">Jurnalga qayta yuboriş</button>` : "";
   }
   /* Belgini jim yangilab bo‘lmasa: Google tugmasi bilan qayta tanlash (talaba holati saqlanadi) */
   function renewByButton() {
@@ -1184,7 +1251,7 @@
     const put = (box, id, row, extra) => {
       if (!id || !row.lab || !row.lab.id) return;
       const rec = box[id] || (box[id] = Object.assign({
-        name: ((row.ism || "") + " " + (row.familiya || "")).trim(),
+        name: U.person(row).name, ism: row.ism || "", familiya: row.familiya || "",
         group: (row.kurs ? row.kurs + "-kurs, " : "") + (row.guruh ? row.guruh + "-guruh" : ""), labs: {}
       }, extra));
       rec.labs[row.lab.id] = row.lab;
@@ -1221,7 +1288,8 @@
       if (!row || !row.sub || !row.lab) return;
       const id = nid(row.sub);
       const rec = j.students[id] || { id: row.sub, first: Date.now(), labs: {}, ai: 0, note: "" };
-      rec.name = ((row.ism || "") + " " + (row.familiya || "")).trim();
+      rec.name = U.person(row).name;
+      rec.ism = row.ism || ""; rec.familiya = row.familiya || ""; rec.kurs = row.kurs; rec.guruh = row.guruh;
       rec.group = row.kurs + "-kurs, " + row.guruh + "-guruh";
       rec.email = row.email;
       rec.google = true;
@@ -1245,7 +1313,7 @@
         pack.guests.forEach(row => {
           if (!row || !row.gid || !row.lab || !row.lab.id) return;
           const g = guests[row.gid] || { gid: row.gid, labs: {}, last: 0 };
-          g.name = ((row.ism || "") + " " + (row.familiya || "")).trim();
+          g.name = U.person(row).name;
           g.group = (row.kurs ? row.kurs + "-kurs, " : "") + (row.guruh ? row.guruh + "-guruh" : "");
           g.labs[row.lab.id] = row.lab;
           const t = Date.parse(row.updated || "") || row.lab.updated || 0;
@@ -1295,10 +1363,28 @@
   async function saveNote(sub, note) {
     return teacherCall(token => api().note(state.teacher.endpoint, token, sub, note));
   }
+  /* Sertifikatda öqituvçi ismi ostida uning gmaili turadi. Avvalroq ulangan talabada gmail saqlanmagan —
+     sinf kodi böyiça reestrdan bir marta olinadi (reestrga uni öqituvçining Google hisobi yozgan). */
+  async function teacherInfo() {
+    const who = state.mode === "guest" ? state.guest : state.mode === "student" ? state.student : null;
+    if (!who || !who.code || who.teacherEmail) return;
+    try {
+      const r = await api().lookup(who.code);
+      if (!r || !r.teacherEmail) return;
+      who.teacherEmail = r.teacherEmail;
+      if (r.teacherName) who.teacherName = r.teacherName;
+      save(state);
+    } catch (e) { }
+  }
   async function gradeOf(labId) {
     if (!state.account || state.mode !== "student" || !state.student) return null;
     try { return await api().gradeOf(state.student.endpoint, (await studentToken(false)) || state.account.token, state.student.code, labId); }
     catch (e) { return null; }
+  }
+  /* Reytingni jurnal skripti hisoblaydi — ilovadagi bilan bir xil (laboratoriya + nazoratlar). */
+  async function ranking() {
+    if (!state.account || state.mode !== "teacher" || !state.teacher) return null;
+    return api().top(state.teacher.endpoint, await teacherToken(), state.teacher.code);
   }
   async function dropGuest(gid) {
     const res = await teacherCall(token => api().gdrop(state.teacher.endpoint, token, gid));
@@ -1470,11 +1556,12 @@
       window.TEACH.Teacher.render = function () { t0(); teacherCard(); };
     }
     window.ELAB_AUTH = {
-      allowJournal, signInMock, signOut, createCode, pushNow, pushLab, resendAll, syncHtml, refreshDrive, joinStudent, ensureTeacher, linkExisting, saveMark, saveNote, dropStudent, gradeOf,
-      joinGuest, pushGuest, dropGuest, moveGuest, archivesLeft, archiveList, loadArchives,
+      allowJournal, signInMock, signOut, createCode, pushNow, pushLab, resendAll, syncHtml, refreshDrive, joinStudent, ensureTeacher, linkExisting, saveMark, saveNote, dropStudent, gradeOf, teacherInfo,
+      joinGuest, pushGuest, dropGuest, moveGuest, ranking, bindWork, archivesLeft, archiveList, loadArchives,
       openGate() { state.mode = null; picking = false; save(state); paint(); },
       get state() { return state; }, mock: MOCK
     };
+    if (bindWork() && window.ELAB.render) window.ELAB.render();
     if (state.mode === "teacher" && state.account) ensureTeacher();
     document.addEventListener("click", ev => {
       const b = ev.target && ev.target.closest && ev.target.closest("[data-gresend]");

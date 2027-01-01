@@ -227,6 +227,8 @@ Internet uzilsa, iş şu brauzerda davom etadi. Ulaniş qaytganida natija qayta 
 6. **Yangi kod** eski kodni bekor qiladi. Jadvaldagi yozuvlar qoladi. Talabaga yangi kodni bering.
 7. **Yangi semestr** (Smartboard ilovasi 1.9 va jurnal skripti 5-versiya): ilovada **Jurnal kodi va reyting → Yangi semestr**. Eski jurnal Excel faylga yuklab olinadi, varaqlari nomiga semestr qöşilib jadvalda qoladi (öçirmang), yangi guruh uçun boş jurnal va yangi kod oçiladi. Saytdagi sertifikat tekşiruvi yopilgan semestrlarni ham qaraydi.
 
+8. **Bitta laboratoriya saytda ham, ilovada ham bajarilsa** (jurnal skripti 6-versiya): jadvalda eng yuqori ball qoladi, tugatilmagan qayta uriniş bahoni öçirmaydi. Barça urinişlar va sertifikat raqamlari şu qatorning özida saqlanadi, öqituvçi ularni Talabalar bölimida köradi.
+
 ## Baholaş mezoni (5–2)
 
 Baho 100 balllik natijaning foizidan çiqadi. Talaba hisobotda baho va foizni yonma-yon köradi. Öqituvçi **Talabalar** bölimida bahoni özgartira oladi. Mehmon ham bahoni köradi, lekin u jurnalga yozilmaydi. Sertifikat 3, 4 va 5 da beriladi. 2 da berilmaydi — avtomatik ball 60 % dan past bölsa ham, öqituvçi 2 qöysa ham.
