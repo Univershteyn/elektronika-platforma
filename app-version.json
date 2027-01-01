@@ -1,17 +1,17 @@
 {
-  "version": "1.9.2",
+  "version": "1.9.3",
   "date": "2027-01-02",
   "notes": [
-    "Jurnal band bölsa yoki internet uzilsa, topşirilgan iş özi qayta yuboriladi",
-    "Yozma iş yetib bormasa, ilova aytadi va javoblar saqlanib qoladi",
-    "Köp talaba bir vaqtda işlaganda jurnal tezroq işlaydi"
+    "Bitta laboratoriya saytda ham, ilovada ham bajarilsa, jurnalda eng yuqori ball qoladi",
+    "Sertifikat sayt bilan bir xil: yangi dizayn, bitta QR kod, öqituvçi uni telefon kamerasi bilan tekşiradi",
+    "Jurnal band bölsa, natija özi qayta yuboriladi va yozilmasa, ilova aytadi"
   ],
   "android": {
-    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.9.2/elektronika-platforma.apk",
-    "sha256": "8ea358387a923bc973345beb5e1cc9844a3551eb6d0fd65b42ac569fce83b653"
+    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.9.3/elektronika-platforma.apk",
+    "sha256": "ee76d48685671208cead23676095f6cbdbc0e741366ebe1c85a8a55e58ba6102"
   },
   "windows": {
-    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.9.2/elektronika-platforma.exe",
-    "sha256": "55a8e6ea975a37aa1fcbacaa1a087c08af8749e2e42f2ba172b16d7901c6e692"
+    "url": "https://github.com/Univershteyn/elektronika-platforma/releases/download/v1.9.3/elektronika-platforma.exe",
+    "sha256": "2ff6a9194997f4fc7931c52159d0588d876f2fc5e24d8cbf3326f22d291a54ed"
   }
 }
